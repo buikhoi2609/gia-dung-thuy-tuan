@@ -20,3 +20,50 @@ body {
     background-color: lightblue;
     font-family: Arial, sans-serif;
 }
+
+/* Quản lý nhân viên */
+#p-nv h2 {
+    margin-bottom: 14px;
+}
+
+#p-nv .tb {
+    align-items: stretch;
+    gap: 10px;
+}
+
+#p-nv #qNV {
+    min-width: min(100%, 15rem);
+}
+
+#p-nv .tw {
+    overflow-x: auto;
+}
+
+#p-nv table {
+    min-width: 58rem;
+    font-size: 0.875rem;
+}
+
+#p-nv th {
+    background: #e8f5f3;
+    color: #164e49;
+    font-size: 0.875rem;
+    text-transform: none;
+}
+
+#p-nv td {
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+}
+
+#p-nv td:nth-child(8),
+#p-nv td:last-child {
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    #p-nv .tb {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
