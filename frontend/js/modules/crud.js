@@ -29,7 +29,8 @@ export const resources = {
                 select("maDM", "Danh mục", [["", "Chọn danh mục"], ...categories.map(c => [c.maDM, c.tenDM])]),
                 text("donViTinh", "Đơn vị tính", 20, true, "Cái"),
                 number("giaNhap", "Giá nhập"), number("giaBan", "Giá bán"),
-                number("soLuongTon", "Số lượng tồn"), text("hinhAnh", "Ảnh hoặc biểu tượng", 255, false, "📦"),
+                number("soLuongTon", "Số lượng tồn"), { ...text("hinhAnh", "Đường dẫn ảnh hoặc biểu tượng", 255, false, "📦"),
+                    placeholder: "https://… hoặc ./images/ten-san-pham.jpg" },
                 text("trangThai", "Trạng thái", 30, true, "Đang kinh doanh")
             ].map(field => field.name === "maDM" ? { ...field, value: row?.danhMuc?.maDM } : field);
         }
@@ -66,6 +67,7 @@ function input(form, field, initial) {
     } else {
         control.type = field.type || "text";
         if (field.maxLength) control.maxLength = field.maxLength;
+        if (field.placeholder) control.placeholder = field.placeholder;
         if (field.step) {
             control.step = field.step;
             control.min = field.min;

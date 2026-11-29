@@ -1,3 +1,4 @@
+import { productImage } from "../components/product-image.js";
 import { bindMutations, resources, rowActions } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
@@ -15,7 +16,9 @@ async function loadTable(id, path, columns) {
         const tr = body.insertRow();
         for (const column of columns) {
             const value = typeof column === "function" ? column(row) : row[column];
-            tr.insertCell().textContent = value ?? "";
+            const cell = tr.insertCell();
+            if (value instanceof Node) cell.append(value);
+            else cell.textContent = value ?? "";
         }
         if (resources[id]) rowActions(tr.insertCell(), id, row, () => refresh(id), handleError);
     }
@@ -31,7 +34,7 @@ function search(path, fields) {
 }
 
 export const loadSP = () => loadTable("bSP", search("san-pham", { q: "qSP", maDM: "fDM" }), [
-    "hinhAnh", "maSP", "tenSP", row => row.danhMuc?.tenDM, row => fmt(row.giaBan),
+    productImage, "maSP", "tenSP", row => row.danhMuc?.tenDM, row => fmt(row.giaBan),
     "soLuongTon", "trangThai"
 ]);
 
@@ -79,7 +82,8 @@ async function dashboard(year) {
     $("lowB").replaceChildren();
     for (const product of products.filter(row => row.soLuongTon < 15)) {
         const tr = $("lowB").insertRow();
-        for (const value of [product.hinhAnh, product.maSP, product.tenSP,
+        tr.insertCell().append(productImage(product));
+        for (const value of [product.maSP, product.tenSP,
             product.soLuongTon, fmt(product.giaBan), ""]) {
             tr.insertCell().textContent = value ?? "";
         }
