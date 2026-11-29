@@ -1,0 +1,131 @@
+package com.thuytuan.giadung.service;
+
+import com.thuytuan.giadung.dto.OrderRequest;
+import com.thuytuan.giadung.entity.*;
+import com.thuytuan.giadung.repository.*;
+import com.thuytuan.giadung.entity.*;
+import com.thuytuan.giadung.repository.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Service
+public class DonHangService {
+    private final DonHangRepository orders;
+    private final SanPhamRepository products;
+    private final TaiKhoanRepository users;
+    private final KhachHangRepository khs;
+    private final KhoSoRepository ledger;
+
+    public DonHangService(DonHangRepository o, SanPhamRepository p, TaiKhoanRepository u,
+                          KhachHangRepository k, KhoSoRepository l) {
+        this.orders = o; this.products = p; this.users = u; this.khs = k; this.ledger = l;
+    }
+
+    @Transactional
+    public DonHang create(OrderRequest req) {
+        TaiKhoan nv = users.findById(req.maNV)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaNV khong ton tai: " + req.maNV));
+        if (req.items == null || req.items.isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Don hang phai co it nhat 1 san pham");
+        boolean deduct = !"Mới".equals(req.trangThai); // Mới -> chua tru kho; Xac nhan/Hoan tat -> tru
+        if (deduct) for (var it : req.items) {
+            SanPham sp = products.findById(it.maSP)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "SP khong ton tai: " + it.maSP));
+            int sl = it.soLuong == null || it.soLuong < 1 ? 1 : it.soLuong;
+            if (sp.getSoLuongTon() < sl)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Khong du ton " + sp.getMaSP() + " (con " + sp.getSoLuongTon() + ")");
+        }
+        DonHang dh = new DonHang();
+        dh.setMaDH(req.maDH != null && !req.maDH.isBlank() ? req.maDH : "DH" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        if (orders.existsById(dh.getMaDH()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ma don hang da ton tai");
+        dh.setNhanVien(nv);
+        if (req.maKH != null && !req.maKH.isBlank())
+            dh.setKhachHang(khs.findById(req.maKH)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaKH khong ton tai")));
+        dh.setNgayDatHang(req.ngayDatHang != null ? req.ngayDatHang : LocalDate.now());
+        dh.setPhuongThucThanhToan(req.phuongThucThanhToan);
+        dh.setTrangThai(req.trangThai != null ? req.trangThai : "Mới");
+        dh.setDaTruKho(false);
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (var it : req.items) {
+            SanPham sp = products.findById(it.maSP).orElseThrow();
+            int sl = it.soLuong == null || it.soLuong < 1 ? 1 : it.soLuong;
+            if (deduct) {
+                sp.setSoLuongTon(sp.getSoLuongTon() - sl);
+                products.save(sp);
+                KhoSo k = new KhoSo();
+                k.setSanPham(sp); k.setNgay(LocalDate.now()); k.setLoai("ban"); k.setSoLuong(sl);
+                k.setGhiChu("Bán " + dh.getMaDH());
+                ledger.save(k);
+            }
+            ChiTietDonHang ct = new ChiTietDonHang();
+            ct.setDonHang(dh); ct.setSanPham(sp);
+            ct.setSoLuong(sl); ct.setDonGia(sp.getGiaBan());
+            dh.getChiTiet().add(ct);
+            total = total.add(sp.getGiaBan().multiply(BigDecimal.valueOf(sl)));
+        }
+        dh.setTongTien(total);
+        dh.setDaTruKho(deduct);
+        return orders.save(dh);
+    }
+
+    @Transactional
+    public DonHang confirm(String id, String trangThaiMoi) {
+        // Mới -> Đã xác nhận (tru kho) -> Hoàn tất ; huy -> hoan kho
+        DonHang dh = orders.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));
+        if ("Đã xác nhận".equals(trangThaiMoi) || "Hoàn tất".equals(trangThaiMoi)) {
+            if (!Boolean.TRUE.equals(dh.getDaTruKho())) {
+                for (ChiTietDonHang ct : dh.getChiTiet()) {
+                    SanPham sp = ct.getSanPham();
+                    if (sp.getSoLuongTon() < ct.getSoLuong())
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Khong du ton " + sp.getMaSP() + " (con " + sp.getSoLuongTon() + ")");
+                }
+                for (ChiTietDonHang ct : dh.getChiTiet()) {
+                    SanPham sp = ct.getSanPham();
+                    sp.setSoLuongTon(sp.getSoLuongTon() - ct.getSoLuong());
+                    products.save(sp);
+                    KhoSo k = new KhoSo();
+                    k.setSanPham(sp); k.setNgay(LocalDate.now()); k.setLoai("ban");
+                    k.setSoLuong(ct.getSoLuong()); k.setGhiChu("Bán " + id);
+                    ledger.save(k);
+                }
+                dh.setDaTruKho(true);
+            }
+        }
+        if ("Đã hủy".equals(trangThaiMoi) && Boolean.TRUE.equals(dh.getDaTruKho())) {
+            for (ChiTietDonHang ct : dh.getChiTiet()) {
+                SanPham sp = ct.getSanPham();
+                sp.setSoLuongTon(sp.getSoLuongTon() + ct.getSoLuong());
+                products.save(sp);
+            }
+            dh.setDaTruKho(false);
+        }
+        dh.setTrangThai(trangThaiMoi);
+        return orders.save(dh);
+    }
+
+    @Transactional
+    public void delete(String id) {
+        DonHang dh = orders.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));
+        if (Boolean.TRUE.equals(dh.getDaTruKho())
+                && !"Đã hủy".equals(dh.getTrangThai())) {
+            for (ChiTietDonHang ct : dh.getChiTiet()) {
+                SanPham sp = ct.getSanPham();
+                sp.setSoLuongTon(sp.getSoLuongTon() + ct.getSoLuong());
+                products.save(sp);
+            }
+        }
+        orders.delete(dh);
+    }
+}
