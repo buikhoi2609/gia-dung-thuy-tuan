@@ -45,9 +45,14 @@ public class DonHangService {
         if (orders.existsById(dh.getMaDH()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ma don hang da ton tai");
         dh.setNhanVien(nv);
-        if (req.maKH != null && !req.maKH.isBlank())
-            dh.setKhachHang(khs.findById(req.maKH)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaKH khong ton tai")));
+        if (req.maKH != null && !req.maKH.isBlank()) {
+            KhachHang customer = khs.findById(req.maKH)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã khách hàng không tồn tại"));
+            updateCustomer(customer, req.khachHang);
+            dh.setKhachHang(customer);
+        } else if (req.khachHang != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hãy chọn khách hàng cần cập nhật");
+        }
         dh.setNgayDatHang(req.ngayDatHang != null ? req.ngayDatHang : LocalDate.now());
         dh.setPhuongThucThanhToan(req.phuongThucThanhToan);
         dh.setTrangThai(status);
@@ -55,7 +60,8 @@ public class DonHangService {
 
         BigDecimal total = BigDecimal.ZERO;
         for (var it : req.items) {
-            SanPham sp = products.findById(it.maSP).orElseThrow();
+            SanPham sp = products.findById(it.maSP)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm không tồn tại"));
             int sl = it.soLuong == null || it.soLuong < 1 ? 1 : it.soLuong;
             if (deduct) {
                 sp.setSoLuongTon(sp.getSoLuongTon() - sl);
@@ -74,6 +80,24 @@ public class DonHangService {
         dh.setTongTien(total);
         dh.setDaTruKho(deduct);
         return orders.save(dh);
+    }
+
+    private void updateCustomer(KhachHang customer, OrderRequest.CustomerUpdate change) {
+        if (change == null) return;
+        if (change.hoTen != null) {
+            if (change.hoTen.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Họ tên khách hàng không được để trống");
+            }
+            customer.setHoTen(change.hoTen.trim());
+        }
+        if (change.soDienThoai != null) {
+            if (change.soDienThoai.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số điện thoại không được để trống");
+            }
+            customer.setSoDienThoai(change.soDienThoai.trim());
+        }
+        if (change.email != null) customer.setEmail(change.email.trim());
+        if (change.diaChi != null) customer.setDiaChi(change.diaChi.trim());
     }
 
     private boolean deductsStock(String status) {

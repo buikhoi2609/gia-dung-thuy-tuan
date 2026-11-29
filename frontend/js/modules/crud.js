@@ -86,7 +86,7 @@ function input(form, field, initial) {
 
 function payload(form) {
     return Object.fromEntries(Array.from(form.elements)
-        .filter(control => control.name)
+        .filter(control => control.name && !control.disabled)
         .map(control => {
             const value = control.value.trim();
             if (control.required && !value) throw new Error("Vui lòng điền đầy đủ các trường bắt buộc");
@@ -179,8 +179,27 @@ async function addOrder(reload, onError) {
     const [products, customers] = await Promise.all([api("/api/san-pham"), api("/api/khach-hang")]);
     if (!products.length) throw new Error("Hãy thêm sản phẩm trước khi tạo đơn hàng");
     const items = [];
+    const customerFields = [text("hoTen", "Họ tên", 100, true), ...contact(true)];
     dialog("Thêm đơn hàng", "Lưu", form => {
-        input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"], ...customers.map(c => [c.maKH, c.hoTen])], false));
+        const customer = input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"],
+            ...customers.map(c => [c.maKH, c.maKH + " · " + c.hoTen])], false));
+        const details = document.createElement("fieldset");
+        details.className = "fm fl";
+        const legend = document.createElement("legend");
+        legend.textContent = "Thông tin khách hàng sẽ được cập nhật khi lưu đơn";
+        details.append(legend);
+        form.append(details);
+        const controls = customerFields.map(field => input(details, field));
+        const showCustomer = () => {
+            const row = customers.find(c => c.maKH === customer.value);
+            details.style.display = row ? "" : "none";
+            for (const control of controls) {
+                control.disabled = !row;
+                control.value = row?.[control.name] ?? "";
+            }
+        };
+        customer.addEventListener("change", showCustomer);
+        showCustomer();
         input(form, select("phuongThucThanhToan", "Thanh toán", choices(["Tiền mặt", "Chuyển khoản", "Thẻ"])));
         const lines = document.createElement("div");
         lines.className = "fl";
@@ -206,7 +225,16 @@ async function addOrder(reload, onError) {
         if (new Set(lines.map(line => line.maSP)).size !== lines.length) {
             throw new Error("Mỗi sản phẩm chỉ được xuất hiện một lần. Hãy gộp số lượng vào cùng một dòng");
         }
-        return send("/api/don-hang", "POST", { ...data, maNV: ME.maNV, trangThai: "Mới", items: lines });
+        const customer = customers.find(c => c.maKH === data.maKH);
+        const changes = {};
+        for (const { name } of customerFields) {
+            if (customer && data[name] !== (customer[name] ?? "").trim()) changes[name] = data[name];
+            delete data[name];
+        }
+        return send("/api/don-hang", "POST", {
+            ...data, maNV: ME.maNV, trangThai: "Mới", items: lines,
+            ...(Object.keys(changes).length ? { khachHang: changes } : {})
+        });
     }, reload, "Đã tạo đơn hàng", onError);
 }
 

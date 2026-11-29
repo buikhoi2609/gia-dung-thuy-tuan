@@ -5,6 +5,7 @@ import com.thuytuan.giadung.entity.DonHang;
 import com.thuytuan.giadung.repository.DonHangRepository;
 import com.thuytuan.giadung.service.DonHangService;
 import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,7 @@ public class DonHangController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public DonHang create(@RequestBody OrderRequest req) { return service.create(req); }
+    public DonHang create(@Valid @RequestBody OrderRequest req) { return service.create(req); }
 
     @PatchMapping("/{id}")
     public DonHang status(@PathVariable String id, @RequestBody Map<String,String> body) {
