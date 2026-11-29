@@ -14,6 +14,8 @@ public class OrderRequest {
     public String maKH;
     @Valid
     public CustomerUpdate khachHang;
+    @Valid
+    public CustomerUpdate khachHangMoi;
     public LocalDate ngayDatHang = LocalDate.now();
     public String phuongThucThanhToan = "Tiền mặt";
     public String trangThai = "Mới";

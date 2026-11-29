@@ -21,8 +21,9 @@ public class NhanVienController {
     public List<NhanVien> all(@RequestParam(required = false) String q,
                               @RequestParam(required = false) String trangThai) {
         String query = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
+        String status = "Đã nghỉ".equals(trangThai) ? "Nghỉ hẳn" : trangThai;
         return nvs.findAll().stream()
-            .filter(n -> trangThai == null || trangThai.isBlank() || trangThai.equals(n.getTrangThai()))
+            .filter(n -> status == null || status.isBlank() || status.equals(n.getTrangThai()))
             .filter(n -> query.isEmpty() || Stream.of(n.getMaNV(), n.getHoTen(), n.getSoDienThoai(),
                     n.getEmail(), n.getChucVu(), n.getTenDangNhap())
                 .anyMatch(value -> value != null && value.toLowerCase(Locale.ROOT).contains(query)))

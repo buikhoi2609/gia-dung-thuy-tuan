@@ -48,5 +48,5 @@ public class NhanVien {
     public String getDiaChi() { return diaChi; } public void setDiaChi(String v) { this.diaChi = v; }
     public String getChucVu() { return chucVu; } public void setChucVu(String v) { this.chucVu = v; }
     public String getTenDangNhap() { return tenDangNhap; } public void setTenDangNhap(String v) { this.tenDangNhap = v; }
-    public String getTrangThai() { return trangThai; } public void setTrangThai(String v) { this.trangThai = v; }
+    public String getTrangThai() { return "Đã nghỉ".equals(trangThai) ? "Nghỉ hẳn" : trangThai; } public void setTrangThai(String v) { this.trangThai = v; }
 }

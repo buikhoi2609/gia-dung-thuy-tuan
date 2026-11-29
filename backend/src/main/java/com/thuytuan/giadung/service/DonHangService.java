@@ -45,7 +45,19 @@ public class DonHangService {
         if (orders.existsById(dh.getMaDH()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ma don hang da ton tai");
         dh.setNhanVien(nv);
-        if (req.maKH != null && !req.maKH.isBlank()) {
+        if (req.khachHangMoi != null) {
+            if ((req.maKH != null && !req.maKH.isBlank()) || req.khachHang != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ chọn một cách gắn khách hàng");
+            }
+            var details = req.khachHangMoi;
+            if (details.hoTen == null || details.soDienThoai == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần nhập họ tên và số điện thoại khách hàng");
+            }
+            var customer = new KhachHang();
+            customer.setMaKH("KH" + UUID.randomUUID().toString().replace("-", "").substring(0, 18));
+            updateCustomer(customer, details);
+            dh.setKhachHang(khs.save(customer));
+        } else if (req.maKH != null && !req.maKH.isBlank()) {
             KhachHang customer = khs.findById(req.maKH)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã khách hàng không tồn tại"));
             updateCustomer(customer, req.khachHang);

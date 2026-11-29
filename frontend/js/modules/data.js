@@ -55,7 +55,7 @@ async function loadCategories() {
 
 const loadDM = () => loadTable("bDM", search("danh-muc", { q: "qDM" }), ["maDM", "tenDM", "moTa"]);
 const loadNCC = () => loadTable("bNCC", search("nha-cung-cap", { q: "qNCC" }), ["maNCC", "tenNCC", "soDienThoai", "email", "trangThai"]);
-const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV", trangThai: "fNV" }), ["maNV", "hoTen", "soDienThoai", "email", "chucVu", "tenDangNhap", "trangThai"]);
+const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV", trangThai: "fNV" }), ["maNV", "hoTen", "soDienThoai", "email", "diaChi", "chucVu", "tenDangNhap", "trangThai"]);
 const loadTK = () => loadTable("bTK", "/api/auth/users", ["maNV", "tenDangNhap", "hoTen", "vaiTro"]);
 let orderTableRequest = 0;
 

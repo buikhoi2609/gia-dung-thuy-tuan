@@ -53,7 +53,7 @@ export const resources = {
     bNV: {
         path: "nhan-vien", label: "nhân viên", key: "maNV", add: "btnAddNv",
         fields(row) {
-            const states = ["Đang làm", "Tạm nghỉ", "Đã nghỉ"];
+            const states = ["Đang làm", "Tạm nghỉ", "Nghỉ hẳn"];
             if (row?.trangThai && !states.includes(row.trangThai)) states.push(row.trangThai);
             return [text("hoTen", "Họ tên", 100, true), ...contact(false),
                 text("chucVu", "Chức vụ", 100, true, "Nhân viên bán hàng"),
@@ -183,9 +183,10 @@ async function addOrder(reload, onError) {
     const [products, customers] = await Promise.all([api("/api/san-pham"), api("/api/khach-hang")]);
     if (!products.length) throw new Error("Hãy thêm sản phẩm trước khi tạo đơn hàng");
     const items = [];
+    const newCustomerOption = "__tao_khach_hang_moi__";
     const customerFields = [text("hoTen", "Họ tên", 100, true), ...contact(true)];
     dialog("Thêm đơn hàng", "Lưu", form => {
-        const customer = input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"],
+        const customer = input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"], [newCustomerOption, "Tạo khách hàng mới"],
             ...customers.map(c => [c.maKH, c.maKH + " · " + c.hoTen])], false));
         const details = document.createElement("fieldset");
         details.className = "fm fl";
@@ -196,9 +197,11 @@ async function addOrder(reload, onError) {
         const controls = customerFields.map(field => input(details, field));
         const showCustomer = () => {
             const row = customers.find(c => c.maKH === customer.value);
-            details.style.display = row ? "" : "none";
+            const creating = customer.value === newCustomerOption;
+            details.style.display = row || creating ? "" : "none";
+            legend.textContent = creating ? "Thông tin khách hàng mới" : "Thông tin khách hàng sẽ được cập nhật khi lưu đơn";
             for (const control of controls) {
-                control.disabled = !row;
+                control.disabled = !row && !creating;
                 control.value = row?.[control.name] ?? "";
             }
         };
@@ -229,15 +232,17 @@ async function addOrder(reload, onError) {
         if (new Set(lines.map(line => line.maSP)).size !== lines.length) {
             throw new Error("Mỗi sản phẩm chỉ được xuất hiện một lần. Hãy gộp số lượng vào cùng một dòng");
         }
+        const creating = data.maKH === newCustomerOption;
         const customer = customers.find(c => c.maKH === data.maKH);
         const changes = {};
         for (const { name } of customerFields) {
-            if (customer && data[name] !== (customer[name] ?? "").trim()) changes[name] = data[name];
+            if (creating || (customer && data[name] !== (customer[name] ?? "").trim())) changes[name] = data[name];
             delete data[name];
         }
+        if (creating) delete data.maKH;
         return send("/api/don-hang", "POST", {
             ...data, maNV: ME.maNV, trangThai: "Mới", items: lines,
-            ...(Object.keys(changes).length ? { khachHang: changes } : {})
+            ...(creating ? { khachHangMoi: changes } : Object.keys(changes).length ? { khachHang: changes } : {})
         });
     }, reload, "Đã tạo đơn hàng", onError);
 }
