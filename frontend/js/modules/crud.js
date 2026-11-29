@@ -187,7 +187,7 @@ async function addOrder(reload, onError) {
     const customerFields = [text("hoTen", "Họ tên", 100, true), ...contact(true)];
     dialog("Thêm đơn hàng", "Lưu", form => {
         form.classList.add("order-form");
-        const customer = input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"], [newCustomerOption, "Tạo khách hàng mới"],
+        const customer = input(form, select("maKH", "Khách hàng", [[newCustomerOption, "Tạo khách hàng mới"], ["", "Khách lẻ"],
             ...customers.map(c => [c.maKH, c.maKH + " · " + c.hoTen])], false));
         input(form, select("phuongThucThanhToan", "Thanh toán", choices(["Tiền mặt", "Chuyển khoản", "Thẻ"])));
         const details = document.createElement("fieldset");
