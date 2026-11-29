@@ -186,12 +186,10 @@ async function addOrder(reload, onError) {
     const newCustomerOption = "__tao_khach_hang_moi__";
     const customerFields = [text("hoTen", "Họ tên", 100, true), ...contact(true)];
     dialog("Thêm đơn hàng", "Lưu", form => {
-        const customerGroup = document.createElement("div");
-        customerGroup.className = "order-customer";
         form.classList.add("order-form");
-        form.append(customerGroup);
-        const customer = input(customerGroup, select("maKH", "Khách hàng", [["", "Khách lẻ"], [newCustomerOption, "Tạo khách hàng mới"],
+        const customer = input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"], [newCustomerOption, "Tạo khách hàng mới"],
             ...customers.map(c => [c.maKH, c.maKH + " · " + c.hoTen])], false));
+        input(form, select("phuongThucThanhToan", "Thanh toán", choices(["Tiền mặt", "Chuyển khoản", "Thẻ"])));
         const details = document.createElement("fieldset");
         details.className = "fm fl order-section";
         const legend = document.createElement("legend");
@@ -213,22 +211,17 @@ async function addOrder(reload, onError) {
         };
         customer.addEventListener("change", showCustomer);
         showCustomer();
-        button(customerGroup, "+ Thêm khách hàng", () => {
-            customer.value = newCustomerOption;
-            showCustomer();
-            controls[0].focus();
-        }, onError);
-        input(form, select("phuongThucThanhToan", "Thanh toán", choices(["Tiền mặt", "Chuyển khoản", "Thẻ"])));
         const lines = document.createElement("fieldset");
         lines.className = "fl order-section";
         const productsTitle = document.createElement("legend");
         productsTitle.textContent = "Sản phẩm trong đơn";
-        lines.append(productsTitle);
+        const productRows = document.createElement("div");
+        lines.append(productsTitle, productRows);
         form.append(lines);
         function addLine() {
             const line = document.createElement("div");
             line.className = "fm order-line";
-            lines.append(line);
+            productRows.append(line);
             const product = input(line, select("", "Sản phẩm", products.map(p => [p.maSP, p.tenSP + " (" + p.maSP + ")"])));
             const quantity = input(line, number("", "Số lượng", "1", 1));
             const item = { product, quantity };
@@ -241,23 +234,22 @@ async function addOrder(reload, onError) {
         }
         addLine();
         button(lines, "Thêm dòng sản phẩm", addLine, onError);
-    }, data => {
+    }, ({ maKH, phuongThucThanhToan, ...details }) => {
         const lines = items.map(({ product, quantity }) => ({ maSP: product.value, soLuong: Number(quantity.value) }));
         if (new Set(lines.map(line => line.maSP)).size !== lines.length) {
             throw new Error("Mỗi sản phẩm chỉ được xuất hiện một lần. Hãy gộp số lượng vào cùng một dòng");
         }
-        const creating = data.maKH === newCustomerOption;
-        const customer = customers.find(c => c.maKH === data.maKH);
-        const changes = {};
-        for (const { name } of customerFields) {
-            if (creating || (customer && data[name] !== (customer[name] ?? "").trim())) changes[name] = data[name];
-            delete data[name];
+        const order = { phuongThucThanhToan, maNV: ME.maNV, trangThai: "Mới", items: lines };
+        if (maKH === newCustomerOption) {
+            order.khachHangMoi = details;
+        } else if (maKH) {
+            order.maKH = maKH;
+            const customer = customers.find(c => c.maKH === maKH);
+            const changes = Object.entries(details)
+                .filter(([name, value]) => value !== (customer?.[name] ?? "").trim());
+            if (changes.length) order.khachHang = Object.fromEntries(changes);
         }
-        if (creating) delete data.maKH;
-        return send("/api/don-hang", "POST", {
-            ...data, maNV: ME.maNV, trangThai: "Mới", items: lines,
-            ...(creating ? { khachHangMoi: changes } : Object.keys(changes).length ? { khachHang: changes } : {})
-        });
+        return send("/api/don-hang", "POST", order);
     }, reload, "Đã tạo đơn hàng", onError);
 }
 

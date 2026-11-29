@@ -91,11 +91,6 @@ body {
     font-weight: 700;
 }
 
-.order-form .order-customer > button,
 .order-form .order-line {
     margin-bottom: 8px;
-}
-
-.order-form .order-customer > button {
-    margin-top: 6px;
 }
