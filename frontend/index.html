@@ -519,11 +519,10 @@
                     </p>
 
                     <div class="card">
-                        <h3>Đơn hàng</h3>
 
                         <div class="tb">
 
-                            <input id="qDH" placeholder="🔍 Tìm mã đơn, mã hoặc tên khách hàng…" style="flex: 1; min-width: 200px;">
+                            <input id="qDH" placeholder="🔍 Tìm mã đơn, mã, tên hoặc SĐT khách hàng…" style="flex: 1; min-width: 200px;">
 
                             <select id="fDH">
                                 <option value="">Mọi trạng thái</option>
@@ -532,6 +531,8 @@
                                 <option>Hoàn tất</option>
                                 <option>Đã hủy</option>
                             </select>
+
+                            <button class="btn bg" id="btnAddKh">+ Thêm khách hàng</button>
 
                             <button class="btn bp" id="btnAddDh">
                                 + Tạo đơn hàng
@@ -546,11 +547,15 @@
                                         <th>Mã ĐH</th>
                                         <th>Mã KH</th>
                                         <th>Khách hàng</th>
+                                        <th>SĐT</th>
+                                        <th>Email</th>
+                                        <th>Địa chỉ</th>
                                         <th>NV</th>
                                         <th>Ngày</th>
                                         <th>Tổng tiền</th>
                                         <th>TT</th>
-                                        <th></th>
+                                        <th>Đơn hàng</th>
+                                        <th>Khách hàng</th>
                                     </tr>
                                 </thead>
 
@@ -560,37 +565,6 @@
 
                     </div>
 
-                    <div class="card">
-                        <h3>Khách hàng</h3>
-
-                        <div class="tb">
-
-                            <input id="qKH" placeholder="🔍 Tìm KH…" style="flex: 1;">
-
-                            <button class="btn bp" id="btnAddKh">
-                                + Thêm khách hàng
-                            </button>
-
-                        </div>
-
-                        <div class="tw">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Mã KH</th>
-                                        <th>Họ tên</th>
-                                        <th>SĐT</th>
-                                        <th>Email</th>
-                                        <th>Địa chỉ</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-
-                                <tbody id="bKH"></tbody>
-                            </table>
-                        </div>
-
-                    </div>
                 </section>
 
 

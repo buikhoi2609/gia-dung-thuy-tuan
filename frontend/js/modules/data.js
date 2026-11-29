@@ -3,7 +3,7 @@ import { bindMutations, resources, rowActions } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
-import { $, V, khN, nvN } from "../utils/helpers.js";
+import { $, V, nvN } from "../utils/helpers.js";
 
 let refresh;
 let handleError;
@@ -55,12 +55,52 @@ async function loadCategories() {
 
 const loadDM = () => loadTable("bDM", search("danh-muc", { q: "qDM" }), ["maDM", "tenDM", "moTa"]);
 const loadNCC = () => loadTable("bNCC", search("nha-cung-cap", { q: "qNCC" }), ["maNCC", "tenNCC", "soDienThoai", "email", "trangThai"]);
-const loadKH = () => loadTable("bKH", search("khach-hang", { q: "qKH" }), ["maKH", "hoTen", "soDienThoai", "email", "diaChi"]);
 const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV" }), ["maNV", "hoTen", "soDienThoai", "chucVu", "tenDangNhap", "trangThai"]);
 const loadTK = () => loadTable("bTK", "/api/auth/users", ["maNV", "tenDangNhap", "hoTen", "vaiTro"]);
-const loadDH = () => loadTable("bDH", search("don-hang", { q: "qDH", trangThai: "fDH" }), [
-    "maDH", row => row.khachHang?.maKH ?? "—", row => khN(row) || "Khách lẻ", nvN, "ngayDatHang", row => fmt(row.tongTien), "trangThai"
-]);
+let orderTableRequest = 0;
+
+async function loadDH() {
+    const request = ++orderTableRequest;
+    const [orders, customers] = await Promise.all([api("/api/don-hang"), api("/api/khach-hang")]);
+    if (request !== orderTableRequest) return;
+
+    const byId = new Map(customers.map(customer => [customer.maKH, customer]));
+    const withOrders = new Set(orders.map(order => order.khachHang?.maKH));
+    const rows = orders.map(order => ({
+        order,
+        customer: byId.get(order.khachHang?.maKH) ?? order.khachHang
+    }));
+    for (const customer of customers) {
+        if (!withOrders.has(customer.maKH)) rows.push({ customer });
+    }
+
+    const query = V("qDH").toLocaleLowerCase("vi");
+    const status = V("fDH");
+    const body = $("bDH");
+    body.replaceChildren();
+    for (const { order, customer } of rows) {
+        if (status && order?.trangThai !== status) continue;
+        const name = customer?.hoTen ?? "Khách lẻ";
+        if (query && ![order?.maDH, customer?.maKH, name, customer?.soDienThoai, order && nvN(order)]
+            .some(value => value?.toLocaleLowerCase("vi").includes(query))) continue;
+
+        const row = body.insertRow();
+        for (const value of [
+            order?.maDH ?? "Chưa có đơn", customer?.maKH, name,
+            customer?.soDienThoai, customer?.email, customer?.diaChi,
+            order && nvN(order), order?.ngayDatHang, order && fmt(order.tongTien), order?.trangThai
+        ]) {
+            row.insertCell().textContent = value ?? "—";
+        }
+
+        const orderActions = row.insertCell();
+        const customerActions = row.insertCell();
+        if (readOnly) continue;
+        if (order) rowActions(orderActions, "bDH", order, () => refresh("bDH"), handleError);
+        if (customer) rowActions(customerActions, "bKH", customer, () => refresh("bKH"), handleError);
+    }
+}
+
 const loadKho = () => Promise.all([
     loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]),
     loadTable("bSo", "/api/kho/so", ["ngay", "tenSP", "loai", "soLuong", "ghiChu"])
@@ -121,7 +161,7 @@ export function initData(isAdmin, onError, viewer = false) {
 
     for (const [id, load] of Object.entries({
         qSP: loadSP, fDM: loadSP, qDM: loadDM, qNCC: loadNCC, qDH: loadDH,
-        fDH: loadDH, qKH: loadKH, qNV: loadNV
+        fDH: loadDH, qNV: loadNV
     })) {
         $(id).addEventListener("change", () => load().catch(onError));
     }
@@ -132,7 +172,7 @@ export function initData(isAdmin, onError, viewer = false) {
         bSP: () => Promise.all([loadSP(), loadKho(), dashboard(year)]),
         bDM: () => Promise.all([loadCategories(), dashboard(year)]),
         bNCC: loadNCC,
-        bKH: () => Promise.all([loadKH(), loadDH()]),
+        bKH: loadDH,
         bNV: loadNV,
         bDH: () => Promise.all([loadDH(), loadSP(), loadKho(), dashboard(year)]),
         bKho: () => Promise.all([loadKho(), loadSP(), dashboard(year)])
@@ -145,7 +185,7 @@ export function initData(isAdmin, onError, viewer = false) {
         bindMutations(isAdmin, refresh, onError);
     }
 
-    const requests = [loadCategories(), loadNCC(), loadKho(), loadDH(), loadKH(), dashboard(year)];
+    const requests = [loadCategories(), loadNCC(), loadKho(), loadDH(), dashboard(year)];
     if (isAdmin) requests.push(loadNV(), loadTK());
     requests.forEach(request => request.catch(onError));
 }
