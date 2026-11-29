@@ -1,3 +1,4 @@
+import { productImage } from "../components/product-image.js";
 import { api } from "../service/api.js";
 import { ME } from "../config/config.js";
 import { openModal, closeModal } from "../components/modal.js";
@@ -224,6 +225,15 @@ async function addOrder(reload, onError) {
             productRows.append(line);
             const product = input(line, select("", "Sản phẩm", products.map(p => [p.maSP, p.tenSP + " (" + p.maSP + ")"])));
             const quantity = input(line, number("", "Số lượng", "1", 1));
+            const preview = document.createElement("div");
+            preview.className = "order-product-preview";
+            const updatePreview = () => {
+                const selected = products.find(row => row.maSP === product.value);
+                preview.replaceChildren(productImage(selected));
+            };
+            product.addEventListener("change", updatePreview);
+            updatePreview();
+            line.append(preview);
             const item = { product, quantity };
             items.push(item);
             button(line, "Bỏ dòng", () => {

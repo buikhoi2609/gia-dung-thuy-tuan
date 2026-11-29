@@ -103,3 +103,27 @@ body {
     border-radius: 8px;
     background: #fff;
 }
+
+.order-photos {
+    display: grid;
+    gap: 8px;
+    min-width: 11rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.order-photos li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.order-photos .product-thumbnail {
+    flex: none;
+}
+
+.order-product-preview .product-thumbnail {
+    width: 64px;
+    height: 64px;
+}

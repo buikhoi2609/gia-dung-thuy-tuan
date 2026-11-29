@@ -85,8 +85,25 @@ async function loadDH() {
             .some(value => value?.toLocaleLowerCase("vi").includes(query))) continue;
 
         const row = body.insertRow();
+        row.insertCell().textContent = order?.maDH ?? "Chưa có đơn";
+        const photos = row.insertCell();
+        const items = order?.chiTiet?.filter(item => item.sanPham) ?? [];
+        if (items.length) {
+            const list = document.createElement("ul");
+            list.className = "order-photos";
+            for (const { sanPham, soLuong } of items) {
+                const entry = document.createElement("li");
+                const caption = document.createElement("span");
+                caption.textContent = sanPham.tenSP + " × " + soLuong;
+                entry.append(productImage(sanPham), caption);
+                list.append(entry);
+            }
+            photos.append(list);
+        } else {
+            photos.textContent = "—";
+        }
         for (const value of [
-            order?.maDH ?? "Chưa có đơn", customer?.maKH, name,
+            customer?.maKH, name,
             customer?.soDienThoai, customer?.email, customer?.diaChi,
             order && nvN(order), order?.ngayDatHang, order && fmt(order.tongTien), order?.trangThai
         ]) {
