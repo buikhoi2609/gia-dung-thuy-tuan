@@ -1,3 +1,4 @@
+import { demoMode } from "./service/demo.js";
 
 import {
     ME,
@@ -13,6 +14,10 @@ import { initData } from "./modules/data.js";
 
 // Khởi tạo giao diện đăng nhập
 function initApp() {
+    if (demoMode) {
+        enter();
+        return;
+    }
     initAuth();
     initModal();
 
@@ -29,34 +34,35 @@ function initApp() {
 
 // Hiển thị giao diện chính
 function enter() {
+    const admin = !demoMode && isAdmin();
     document.getElementById("auth").style.display = "none";
     document.getElementById("app").style.display = "block";
-    document.getElementById("btnOut").style.display = "inline-block";
+    if (!demoMode) document.getElementById("btnOut").style.display = "inline-block";
 
     document.getElementById("chip").textContent =
-        "👤 " + ME.hoTen + " • " + ME.vaiTro;
+        demoMode ? "Bản xem thử · Dữ liệu mẫu" : "👤 " + ME.hoTen + " • " + ME.vaiTro;
 
     document.getElementById("hi").textContent =
-        ME.hoTen + "!";
+        demoMode ? "khách xem thử!" : ME.hoTen + "!";
 
     document.getElementById("niNV").style.display =
-        isAdmin() ? "flex" : "none";
+        admin ? "flex" : "none";
 
     document.getElementById("niTK").style.display =
-        isAdmin() ? "flex" : "none";
+        admin ? "flex" : "none";
 
     document.querySelectorAll(".ni").forEach(item => {
         item.onclick = () => go(item.dataset.pg, item);
     });
 
-    initData(isAdmin(), error => toast("❌ " + error.message));
+    initData(admin, error => toast("❌ " + error.message), demoMode);
 }
 
 // Chuyển trang
 function go(page, element) {
     if (
         (page === "nv" || page === "tk") &&
-        !isAdmin()
+        (demoMode || !isAdmin())
     ) {
         toast("⛔ Chỉ Quản lý được truy cập");
         return;

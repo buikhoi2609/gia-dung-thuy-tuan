@@ -7,6 +7,7 @@ import { $, V, khN, nvN } from "../utils/helpers.js";
 
 let refresh;
 let handleError;
+let readOnly;
 
 async function loadTable(id, path, columns) {
     const rows = await api(path);
@@ -20,7 +21,10 @@ async function loadTable(id, path, columns) {
             if (value instanceof Node) cell.append(value);
             else cell.textContent = value ?? "";
         }
-        if (resources[id]) rowActions(tr.insertCell(), id, row, () => refresh(id), handleError);
+        if (resources[id]) {
+            const cell = tr.insertCell();
+            if (!readOnly) rowActions(cell, id, row, () => refresh(id), handleError);
+        }
     }
 }
 
@@ -107,7 +111,8 @@ async function report() {
         fmt(daily.reduce((total, row) => total + Number(row.doanhThu), 0));
 }
 
-export function initData(isAdmin, onError) {
+export function initData(isAdmin, onError, demo = false) {
+    readOnly = demo;
     const now = new Date();
     const year = now.getFullYear();
     $("rpM").value = year + "-" + String(now.getMonth() + 1).padStart(2, "0");
@@ -132,7 +137,13 @@ export function initData(isAdmin, onError) {
         bKho: () => Promise.all([loadKho(), loadSP(), dashboard(year)])
     };
     refresh = id => reload[id]();
-    bindMutations(isAdmin, refresh, onError);
+    if (demo) {
+        for (const { add } of Object.values(resources)) $(add).hidden = true;
+        $("btnNhap").hidden = true;
+        $("btnCsv").hidden = true;
+    } else {
+        bindMutations(isAdmin, refresh, onError);
+    }
 
     const requests = [loadCategories(), loadNCC(), loadKho(), loadDH(), loadKH(), dashboard(year)];
     if (isAdmin) requests.push(loadNV(), loadTK());

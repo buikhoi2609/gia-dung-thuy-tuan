@@ -21,3 +21,9 @@ Token đăng nhập lưu ở `localStorage`, gửi kèm header `X-Auth-Token` ch
 - `GET/POST /api/don-hang`, `PATCH /api/don-hang/{id}` `{trangThai}` (Mới→Đã xác nhận trừ kho→Hoàn tất; Hủy hoàn kho)
 - `GET /api/kho/ton-kho`, `POST /api/kho/nhap`, `GET /api/kho/so`
 - `GET /api/thong-ke/tong-quan | /doanh-thu-ngay?nam=&thang= | /doanh-thu-thang?nam= | /ban-chay?top=`
+
+## Bản xem thử trên GitHub Pages
+
+Bản xem thử mở giao diện với dữ liệu mẫu, không yêu cầu đăng nhập, Java hoặc SQL Server. Khách có thể xem tổng quan, lọc sản phẩm, xem đơn hàng mẫu, tồn kho và báo cáo. Các thao tác ghi dữ liệu chỉ có trong phiên bản chạy cùng backend.
+
+Để xuất bản lần đầu, chủ repository vào **Settings → Pages → Deploy from a branch**, chọn nhánh **master** và thư mục **/ (root)**, rồi bấm **Save**. Khi GitHub báo triển khai thành công, mở liên kết **Visit site** trong trang Pages. Trang gốc tự mở bản xem thử. Để chạy ứng dụng với backend, mở `frontend/index.html` qua máy chủ HTTP như Live Server và dùng URL không có tham số `demo=1`.
