@@ -65,3 +65,9 @@ Khi dùng backend để mở web, dừng ứng dụng rồi chạy `mvn -f backe
 Trong **Sản phẩm → Thêm/Sửa**, bạn có thể chọn ảnh từ thiết bị (tệp gốc tối đa 20 MB). Trình duyệt chuyển các ảnh đọc được, chẳng hạn JPG, PNG, WebP, GIF hoặc BMP, thành ảnh JPEG tĩnh với cạnh dài tối đa 2048 pixel và nền trắng. Khi lưu, backend lưu ảnh trong `uploads/product-images` và lưu đường dẫn ảnh cùng sản phẩm. Ảnh có thể được mở qua URL; không dùng tính năng này cho ảnh riêng tư.
 
 Khi triển khai Docker, gắn ổ lưu trữ bền vững và đặt `APP_PRODUCT_IMAGES_DIRECTORY` đến thư mục trên ổ đó. Nếu dịch vụ dùng ổ tạm, ảnh tải lên có thể mất khi triển khai lại.
+
+## Mã nhà cung cấp trong bảng sản phẩm
+
+Cột **Mã NCC** hiển thị **Chưa gán** nếu sản phẩm chưa có nhà cung cấp. Với dữ liệu cũ, mở **Sản phẩm → Sửa → Nhà cung cấp**, chọn nhà cung cấp thực tế rồi lưu.
+
+Nếu IntelliJ báo thiếu `setNhaCungCap` trong `DataSeeder.java`, kiểm tra `SanPham.java` và `DataSeeder.java` đã được cập nhật cùng phiên bản từ `master`. Sao lưu chỉnh sửa riêng trước khi cập nhật, tải lại Maven rồi chạy **clean → compile**.

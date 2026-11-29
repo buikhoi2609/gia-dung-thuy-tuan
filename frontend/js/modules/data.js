@@ -39,7 +39,7 @@ function search(path, fields) {
 
 export const loadSP = () => loadTable("bSP", search("san-pham", { q: "qSP", maDM: "fDM" }), [
     productImage, "maSP", "tenSP", row => row.danhMuc?.maDM ?? "—", row => row.danhMuc?.tenDM,
-    row => supplierCode(row) || "—", row => fmt(row.giaBan),
+    row => supplierCode(row) || "Chưa gán", row => fmt(row.giaBan),
     "soLuongTon", "trangThai"
 ]);
 

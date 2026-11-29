@@ -2,6 +2,7 @@ package com.thuytuan.giadung.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -51,6 +52,7 @@ public class SanPham {
     public String getMaSP() { return maSP; } public void setMaSP(String v) { this.maSP = v; }
     public String getTenSP() { return tenSP; } public void setTenSP(String v) { this.tenSP = v; }
     public DanhMuc getDanhMuc() { return danhMuc; } public void setDanhMuc(DanhMuc v) { this.danhMuc = v; }
+    @JsonProperty("maNCC")
     public String getMaNCC() { return nhaCungCap == null ? null : nhaCungCap.getMaNCC(); }
     public void setNhaCungCap(NhaCungCap value) { this.nhaCungCap = value; }
     public String getDonViTinh() { return donViTinh; } public void setDonViTinh(String v) { this.donViTinh = v; }
