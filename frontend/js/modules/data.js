@@ -3,7 +3,7 @@ import { bindMutations, resources, rowActions } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
-import { $, V, nvN } from "../utils/helpers.js";
+import { $, V, nvN, supplierCode } from "../utils/helpers.js";
 
 let refresh;
 let handleError;
@@ -39,7 +39,7 @@ function search(path, fields) {
 
 export const loadSP = () => loadTable("bSP", search("san-pham", { q: "qSP", maDM: "fDM" }), [
     productImage, "maSP", "tenSP", row => row.danhMuc?.maDM ?? "—", row => row.danhMuc?.tenDM,
-    row => row.maNCC ?? "—", row => fmt(row.giaBan),
+    row => supplierCode(row) || "—", row => fmt(row.giaBan),
     "soLuongTon", "trangThai"
 ]);
 

@@ -4,7 +4,7 @@ import { api } from "../service/api.js";
 import { ME } from "../config/config.js";
 import { openModal, closeModal } from "../components/modal.js";
 import { toast } from "../components/toast.js";
-import { $ } from "../utils/helpers.js";
+import { $, supplierCode } from "../utils/helpers.js";
 
 const text = (name, label, maxLength, required = false, value = "") =>
     ({ name, label, maxLength, required, value });
@@ -179,7 +179,11 @@ async function edit(resource, row, reload, onError) {
     let preparedPhoto;
     dialog((row ? "Sửa " : "Thêm ") + resource.label, "Lưu", form => {
         input(form, { ...text(resource.key, "Mã", 20, true), readOnly: Boolean(row) }, row?.[resource.key]);
-        for (const field of fields) input(form, field, row?.[field.name]);
+        for (const field of fields) {
+            const value = field.name === "maNCC" && resource === resources.bSP
+                ? supplierCode(row) : row?.[field.name];
+            input(form, field, value);
+        }
         if (resource === resources.bSP) {
             photoInput = input(form, { name: "", label: "Chọn ảnh từ thiết bị (tối đa 20 MB)", type: "file" });
             photoInput.accept = "image/*";
@@ -366,7 +370,7 @@ export function bindMutations(isAdmin, refresh, onError) {
                     ["", "Chọn nhà cung cấp"], ...suppliers.map(s => [s.maNCC, s.maNCC + " · " + s.tenNCC])
                 ], false));
                 const selectDefaultSupplier = () => {
-                    const code = products.find(p => p.maSP === product.value)?.maNCC;
+                    const code = supplierCode(products.find(p => p.maSP === product.value));
                     supplier.value = suppliers.some(s => s.maNCC === code) ? code : "";
                 };
                 product.addEventListener("change", selectDefaultSupplier);

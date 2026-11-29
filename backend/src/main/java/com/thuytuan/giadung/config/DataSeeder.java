@@ -60,13 +60,16 @@ public class DataSeeder {
                 DanhMuc d2 = cats.findById("DM02").orElseThrow();
                 DanhMuc d3 = cats.findById("DM03").orElseThrow();
                 DanhMuc d4 = cats.findById("DM04").orElseThrow();
-                prods.save(mksp("SP001","Nồi cơm điện Sharp 1.8L",d1,"Cái",650000,890000,25,"🍚"));
-                prods.save(mksp("SP003","Quạt đứng Senko 65W",d2,"Cái",420000,590000,40,"🌀"));
-                prods.save(mksp("SP005","Máy xay sinh tố Philips",d1,"Cái",780000,1090000,18,"🥤"));
-                prods.save(mksp("SP006","Bếp từ đơn Kangaroo",d1,"Cái",590000,850000,30,"🔥"));
-                prods.save(mksp("SP007","Ấm siêu tốc Sunhouse 1.8L",d1,"Cái",250000,390000,50,"🫖"));
-                prods.save(mksp("SP009","Máy lọc nước Kangaroo 9 lõi",d3,"Cái",3200000,4290000,6,"💧"));
-                prods.save(mksp("SP010","Bộ nồi inox 5 đáy Sunhouse",d4,"Bộ",890000,1290000,14,"🍲"));
+                NhaCungCap sunhouse = sups.findById("NCC01").orElse(null);
+                NhaCungCap senko = sups.findById("NCC02").orElse(null);
+                NhaCungCap kangaroo = sups.findById("NCC03").orElse(null);
+                prods.save(mksp("SP001","Nồi cơm điện Sharp 1.8L",d1,"Cái",650000,890000,25,"🍚", null));
+                prods.save(mksp("SP003","Quạt đứng Senko 65W",d2,"Cái",420000,590000,40,"🌀", senko));
+                prods.save(mksp("SP005","Máy xay sinh tố Philips",d1,"Cái",780000,1090000,18,"🥤", null));
+                prods.save(mksp("SP006","Bếp từ đơn Kangaroo",d1,"Cái",590000,850000,30,"🔥", kangaroo));
+                prods.save(mksp("SP007","Ấm siêu tốc Sunhouse 1.8L",d1,"Cái",250000,390000,50,"🫖", sunhouse));
+                prods.save(mksp("SP009","Máy lọc nước Kangaroo 9 lõi",d3,"Cái",3200000,4290000,6,"💧", kangaroo));
+                prods.save(mksp("SP010","Bộ nồi inox 5 đáy Sunhouse",d4,"Bộ",890000,1290000,14,"🍲", sunhouse));
             }
         };
     }
@@ -86,9 +89,9 @@ public class DataSeeder {
         s.setMaNCC(id); s.setTenNCC(ten); s.setSoDienThoai(sdt); s.setEmail(mail); s.setDiaChi(dc);
         s.setTrangThai("Đang hợp tác"); return s;
     }
-    private SanPham mksp(String id,String ten,DanhMuc d,String dvt,long gn,long gb,int ton,String img){
+    private SanPham mksp(String id,String ten,DanhMuc d,String dvt,long gn,long gb,int ton,String img,NhaCungCap supplier){
         SanPham p = new SanPham();
-        p.setMaSP(id); p.setTenSP(ten); p.setDanhMuc(d); p.setDonViTinh(dvt);
+        p.setMaSP(id); p.setTenSP(ten); p.setDanhMuc(d); p.setNhaCungCap(supplier); p.setDonViTinh(dvt);
         p.setGiaNhap(BigDecimal.valueOf(gn)); p.setGiaBan(BigDecimal.valueOf(gb));
         p.setSoLuongTon(ton); p.setHinhAnh(img); p.setTrangThai("Đang kinh doanh"); return p;
     }

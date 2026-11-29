@@ -17,3 +17,6 @@ export const khN = order =>
 
 export const nvN = order =>
     order.nhanVien?.maNV || "";
+
+export const supplierCode = product =>
+    product?.maNCC?.trim() || product?.nhaCungCap?.maNCC?.trim() || "";
