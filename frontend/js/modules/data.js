@@ -1,7 +1,11 @@
+import { bindMutations, resources, rowActions } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
 import { $, V, khN, nvN } from "../utils/helpers.js";
+
+let refresh;
+let handleError;
 
 async function loadTable(id, path, columns) {
     const rows = await api(path);
@@ -13,6 +17,7 @@ async function loadTable(id, path, columns) {
             const value = typeof column === "function" ? column(row) : row[column];
             tr.insertCell().textContent = value ?? "";
         }
+        if (resources[id]) rowActions(tr.insertCell(), id, row, () => refresh(id), handleError);
     }
 }
 
@@ -27,7 +32,7 @@ function search(path, fields) {
 
 export const loadSP = () => loadTable("bSP", search("san-pham", { q: "qSP", maDM: "fDM" }), [
     "hinhAnh", "maSP", "tenSP", row => row.danhMuc?.tenDM, row => fmt(row.giaBan),
-    "soLuongTon", "trangThai", ""
+    "soLuongTon", "trangThai"
 ]);
 
 async function loadCategories() {
@@ -40,13 +45,13 @@ async function loadCategories() {
     await Promise.all([loadDM(), loadSP()]);
 }
 
-const loadDM = () => loadTable("bDM", search("danh-muc", { q: "qDM" }), ["maDM", "tenDM", "moTa", ""]);
-const loadNCC = () => loadTable("bNCC", search("nha-cung-cap", { q: "qNCC" }), ["maNCC", "tenNCC", "soDienThoai", "email", "trangThai", ""]);
-const loadKH = () => loadTable("bKH", search("khach-hang", { q: "qKH" }), ["maKH", "hoTen", "soDienThoai", "email", "diaChi", ""]);
-const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV" }), ["maNV", "hoTen", "soDienThoai", "chucVu", "tenDangNhap", "trangThai", ""]);
+const loadDM = () => loadTable("bDM", search("danh-muc", { q: "qDM" }), ["maDM", "tenDM", "moTa"]);
+const loadNCC = () => loadTable("bNCC", search("nha-cung-cap", { q: "qNCC" }), ["maNCC", "tenNCC", "soDienThoai", "email", "trangThai"]);
+const loadKH = () => loadTable("bKH", search("khach-hang", { q: "qKH" }), ["maKH", "hoTen", "soDienThoai", "email", "diaChi"]);
+const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV" }), ["maNV", "hoTen", "soDienThoai", "chucVu", "tenDangNhap", "trangThai"]);
 const loadTK = () => loadTable("bTK", "/api/auth/users", ["maNV", "tenDangNhap", "hoTen", "vaiTro"]);
 const loadDH = () => loadTable("bDH", search("don-hang", { q: "qDH", trangThai: "fDH" }), [
-    "maDH", khN, nvN, "ngayDatHang", row => fmt(row.tongTien), "trangThai", ""
+    "maDH", khN, nvN, "ngayDatHang", row => fmt(row.tongTien), "trangThai"
 ]);
 const loadKho = () => Promise.all([
     loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]),
@@ -111,6 +116,19 @@ export function initData(isAdmin, onError) {
         $(id).addEventListener("change", () => load().catch(onError));
     }
     $("btnRp").onclick = () => report().catch(onError);
+
+    handleError = onError;
+    const reload = {
+        bSP: () => Promise.all([loadSP(), loadKho(), dashboard(year)]),
+        bDM: () => Promise.all([loadCategories(), dashboard(year)]),
+        bNCC: loadNCC,
+        bKH: () => Promise.all([loadKH(), loadDH()]),
+        bNV: loadNV,
+        bDH: () => Promise.all([loadDH(), loadSP(), loadKho(), dashboard(year)]),
+        bKho: () => Promise.all([loadKho(), loadSP(), dashboard(year)])
+    };
+    refresh = id => reload[id]();
+    bindMutations(isAdmin, refresh, onError);
 
     const requests = [loadCategories(), loadNCC(), loadKho(), loadDH(), loadKH(), dashboard(year)];
     if (isAdmin) requests.push(loadNV(), loadTK());

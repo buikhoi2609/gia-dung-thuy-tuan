@@ -1,0 +1,242 @@
+import { api } from "../service/api.js";
+import { ME } from "../config/config.js";
+import { openModal, closeModal } from "../components/modal.js";
+import { toast } from "../components/toast.js";
+import { $ } from "../utils/helpers.js";
+
+const text = (name, label, maxLength, required = false, value = "") =>
+    ({ name, label, maxLength, required, value });
+const number = (name, label, step = "1", min = 0) =>
+    ({ name, label, type: "number", required: true, value: min, min, step });
+const select = (name, label, options, required = true) =>
+    ({ name, label, options, required });
+const phone = required => ({ ...text("soDienThoai", "Số điện thoại", 20, required), type: "tel" });
+const contact = required => [
+    phone(required), { ...text("email", "Email", 100), type: "email" }, text("diaChi", "Địa chỉ", 255)
+];
+const statuses = ["Mới", "Đã xác nhận", "Hoàn tất", "Đã hủy"];
+const choices = values => values.map(value => [value, value]);
+const endpoint = resource => "/api/" + resource.path;
+const detail = (resource, row) => endpoint(resource) + "/" + encodeURIComponent(row[resource.key]);
+
+export const resources = {
+    bSP: {
+        path: "san-pham", label: "sản phẩm", key: "maSP", add: "btnAddSp",
+        async fields(row) {
+            const categories = await api("/api/danh-muc");
+            return [
+                text("tenSP", "Tên sản phẩm", 150, true),
+                select("maDM", "Danh mục", [["", "Chọn danh mục"], ...categories.map(c => [c.maDM, c.tenDM])]),
+                text("donViTinh", "Đơn vị tính", 20, true, "Cái"),
+                number("giaNhap", "Giá nhập"), number("giaBan", "Giá bán"),
+                number("soLuongTon", "Số lượng tồn"), text("hinhAnh", "Ảnh hoặc biểu tượng", 255, false, "📦"),
+                text("trangThai", "Trạng thái", 30, true, "Đang kinh doanh")
+            ].map(field => field.name === "maDM" ? { ...field, value: row?.danhMuc?.maDM } : field);
+        }
+    },
+    bDM: {
+        path: "danh-muc", label: "danh mục", key: "maDM", add: "btnAddDm",
+        fields: () => [text("tenDM", "Tên danh mục", 100, true), text("moTa", "Mô tả", 255)]
+    },
+    bNCC: {
+        path: "nha-cung-cap", label: "nhà cung cấp", key: "maNCC", add: "btnAddNcc",
+        fields: () => [text("tenNCC", "Tên nhà cung cấp", 150, true), ...contact(true),
+            text("trangThai", "Trạng thái", 30, true, "Đang hợp tác")]
+    },
+    bKH: {
+        path: "khach-hang", label: "khách hàng", key: "maKH", add: "btnAddKh",
+        fields: () => [text("hoTen", "Họ tên", 100, true), ...contact(true)]
+    },
+    bNV: {
+        path: "nhan-vien", label: "nhân viên", key: "maNV", add: "btnAddNv",
+        fields: () => [text("hoTen", "Họ tên", 100, true), ...contact(false),
+            text("chucVu", "Chức vụ", 100, true, "Nhân viên bán hàng"),
+            text("tenDangNhap", "Tài khoản liên kết", 50),
+            text("trangThai", "Trạng thái", 30, true, "Đang làm")]
+    },
+    bDH: { path: "don-hang", label: "đơn hàng", key: "maDH", add: "btnAddDh" }
+};
+
+function input(form, field, initial) {
+    const label = document.createElement("label");
+    label.textContent = field.label;
+    const control = document.createElement(field.options ? "select" : "input");
+    if (field.options) {
+        for (const [value, title] of field.options) control.add(new Option(title, value));
+    } else {
+        control.type = field.type || "text";
+        if (field.maxLength) control.maxLength = field.maxLength;
+        if (field.step) {
+            control.step = field.step;
+            control.min = field.min;
+        }
+    }
+    control.name = field.name;
+    control.required = field.required || false;
+    control.readOnly = field.readOnly || false;
+    control.value = initial ?? field.value ?? field.options?.[0]?.[0] ?? "";
+    label.append(control);
+    form.append(label);
+    return control;
+}
+
+function payload(form) {
+    return Object.fromEntries(Array.from(form.elements)
+        .filter(control => control.name)
+        .map(control => {
+            const value = control.value.trim();
+            if (control.required && !value) throw new Error("Vui lòng điền đầy đủ các trường bắt buộc");
+            return [control.name, control.type === "number" ? Number(value) : value];
+        }));
+}
+
+function button(parent, label, action, onError) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = "btn bg sm";
+    control.textContent = label;
+    control.onclick = async () => {
+        control.disabled = true;
+        try {
+            await action();
+        } catch (error) {
+            onError(error);
+        } finally {
+            control.disabled = false;
+        }
+    };
+    parent.append(control);
+    return control;
+}
+
+function dialog(title, saveLabel, build, save, reload, message, onError) {
+    openModal(title, "", "");
+    const container = $("mb");
+    const form = document.createElement("form");
+    form.className = "fm fl";
+    const errorLine = document.createElement("p");
+    errorLine.className = "fl";
+    errorLine.setAttribute("role", "alert");
+    errorLine.style.color = "#dc2626";
+    container.append(form, errorLine);
+    build(form);
+    const saveButton = $("btnSave");
+    saveButton.textContent = saveLabel;
+    const cancel = $("btnCancel");
+    const overlay = $("ov");
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (saveButton.disabled) return;
+        const values = [...form.elements].map(control => [control, control.disabled]);
+        saveButton.disabled = cancel.disabled = true;
+        overlay.dataset.saving = "true";
+        errorLine.textContent = "";
+        try {
+            const data = payload(form);
+            for (const [control] of values) control.disabled = true;
+            await save(data);
+        } catch (error) {
+            errorLine.textContent = error.message;
+            return;
+        } finally {
+            delete overlay.dataset.saving;
+            saveButton.disabled = cancel.disabled = false;
+            for (const [control, disabled] of values) control.disabled = disabled;
+        }
+        closeModal();
+        toast(message);
+        await reload().catch(onError);
+    };
+    saveButton.onclick = () => form.requestSubmit();
+}
+
+const send = (path, method, values) => api(path, { method, body: JSON.stringify(values) });
+
+async function edit(resource, row, reload, onError) {
+    if (resource === resources.bDH) {
+        if (!row) return addOrder(reload, onError);
+        const options = choices(statuses);
+        if (row.trangThai && !statuses.includes(row.trangThai)) options.unshift([row.trangThai, row.trangThai]);
+        dialog("Cập nhật trạng thái " + row.maDH, "Lưu", form =>
+            input(form, select("trangThai", "Trạng thái", options), row.trangThai),
+        data => send(detail(resource, row), "PATCH", data), reload, "Đã cập nhật đơn hàng", onError);
+        return;
+    }
+
+    const fields = await resource.fields(row);
+    dialog((row ? "Sửa " : "Thêm ") + resource.label, "Lưu", form => {
+        input(form, { ...text(resource.key, "Mã", 20, true), readOnly: Boolean(row) }, row?.[resource.key]);
+        for (const field of fields) input(form, field, row?.[field.name]);
+    }, data => send(row ? detail(resource, row) : endpoint(resource), row ? "PUT" : "POST", data),
+    reload, "Đã lưu " + resource.label, onError);
+}
+
+async function addOrder(reload, onError) {
+    const [products, customers] = await Promise.all([api("/api/san-pham"), api("/api/khach-hang")]);
+    if (!products.length) throw new Error("Hãy thêm sản phẩm trước khi tạo đơn hàng");
+    const items = [];
+    dialog("Thêm đơn hàng", "Lưu", form => {
+        input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"], ...customers.map(c => [c.maKH, c.hoTen])], false));
+        input(form, select("phuongThucThanhToan", "Thanh toán", choices(["Tiền mặt", "Chuyển khoản", "Thẻ"])));
+        const lines = document.createElement("div");
+        lines.className = "fl";
+        form.append(lines);
+        function addLine() {
+            const line = document.createElement("div");
+            line.className = "fm";
+            lines.append(line);
+            const product = input(line, select("", "Sản phẩm", products.map(p => [p.maSP, p.tenSP + " (" + p.maSP + ")"])));
+            const quantity = input(line, number("", "Số lượng", "1", 1));
+            const item = { product, quantity };
+            items.push(item);
+            button(line, "Bỏ dòng", () => {
+                if (items.length === 1) throw new Error("Đơn hàng cần ít nhất một sản phẩm");
+                items.splice(items.indexOf(item), 1);
+                line.remove();
+            }, onError);
+        }
+        addLine();
+        button(form, "Thêm dòng sản phẩm", addLine, onError);
+    }, data => {
+        const lines = items.map(({ product, quantity }) => ({ maSP: product.value, soLuong: Number(quantity.value) }));
+        if (new Set(lines.map(line => line.maSP)).size !== lines.length) {
+            throw new Error("Mỗi sản phẩm chỉ được xuất hiện một lần. Hãy gộp số lượng vào cùng một dòng");
+        }
+        return send("/api/don-hang", "POST", { ...data, maNV: ME.maNV, trangThai: "Mới", items: lines });
+    }, reload, "Đã tạo đơn hàng", onError);
+}
+
+export function rowActions(cell, id, row, reload, onError) {
+    const resource = resources[id];
+    if (!resource) return;
+    button(cell, id === "bDH" ? "Đổi trạng thái" : "Sửa", () => edit(resource, row, reload, onError), onError);
+    cell.append(" ");
+    button(cell, "Xóa", () => dialog("Xóa " + resource.label, "Xóa", form => {
+        const note = document.createElement("p");
+        note.textContent = "Bạn có chắc muốn xóa " + row[resource.key] + "?";
+        form.append(note);
+    }, () => api(detail(resource, row), { method: "DELETE" }), reload,
+    "Đã xóa " + resource.label, onError), onError);
+}
+
+export function bindMutations(isAdmin, refresh, onError) {
+    for (const [id, resource] of Object.entries(resources)) {
+        if (id !== "bNV" || isAdmin) {
+            $(resource.add).onclick = () => edit(resource, null, () => refresh(id), onError).catch(onError);
+        }
+    }
+    $("btnNhap").onclick = async () => {
+        try {
+            const products = await api("/api/san-pham");
+            if (!products.length) throw new Error("Hãy thêm sản phẩm trước khi nhập kho");
+            dialog("Nhập kho", "Lưu", form => {
+                input(form, select("maSP", "Sản phẩm", products.map(p => [p.maSP, p.tenSP])));
+                input(form, number("soLuong", "Số lượng nhập", "1", 1));
+                input(form, text("nhaCungCap", "Nhà cung cấp", 100));
+                input(form, text("ghiChu", "Ghi chú", 100));
+            }, data => send("/api/kho/nhap", "POST", data), () => refresh("bKho"), "Đã nhập kho", onError);
+        } catch (error) {
+            onError(error);
+        }
+    };
+}

@@ -18,7 +18,7 @@ export function initModal() {
     $("btnCancel").onclick = closeModal;
 
     $("ov").addEventListener("click", event => {
-        if (event.target.id === "ov") {
+        if (event.target.id === "ov" && !$("ov").dataset.saving) {
             closeModal();
         }
     });
