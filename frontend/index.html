@@ -573,15 +573,18 @@
 
                     <h2>Quản lý nhân viên (chỉ Quản lý)</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/nhan-vien
-                    </p>
-
                     <div class="card">
 
                         <div class="tb">
 
-                            <input id="qNV" placeholder="🔍 Tìm NV…" style="flex: 1;">
+                            <input id="qNV" placeholder="Tìm mã, tên, SĐT hoặc email…" aria-label="Tìm nhân viên" style="flex: 1;">
+
+                            <select id="fNV" aria-label="Trạng thái nhân viên">
+                                <option value="">Mọi trạng thái</option>
+                                <option>Đang làm</option>
+                                <option>Tạm nghỉ</option>
+                                <option>Đã nghỉ</option>
+                            </select>
 
                             <button class="btn bp" id="btnAddNv">
                                 + Thêm nhân viên
@@ -596,9 +599,10 @@
                                         <th>Mã NV</th>
                                         <th>Họ tên</th>
                                         <th>SĐT</th>
+                                        <th>Email</th>
                                         <th>Chức vụ</th>
                                         <th>Tài khoản</th>
-                                        <th>TT</th>
+                                        <th>Trạng thái</th>
                                         <th></th>
                                     </tr>
                                 </thead>

@@ -52,10 +52,14 @@ export const resources = {
     },
     bNV: {
         path: "nhan-vien", label: "nhân viên", key: "maNV", add: "btnAddNv",
-        fields: () => [text("hoTen", "Họ tên", 100, true), ...contact(false),
-            text("chucVu", "Chức vụ", 100, true, "Nhân viên bán hàng"),
-            text("tenDangNhap", "Tài khoản liên kết", 50),
-            text("trangThai", "Trạng thái", 30, true, "Đang làm")]
+        fields(row) {
+            const states = ["Đang làm", "Tạm nghỉ", "Đã nghỉ"];
+            if (row?.trangThai && !states.includes(row.trangThai)) states.push(row.trangThai);
+            return [text("hoTen", "Họ tên", 100, true), ...contact(false),
+                text("chucVu", "Chức vụ", 100, true, "Nhân viên bán hàng"),
+                text("tenDangNhap", "Tài khoản liên kết", 50),
+                select("trangThai", "Trạng thái", choices(states))];
+        }
     },
     bDH: { path: "don-hang", label: "đơn hàng", key: "maDH", add: "btnAddDh" }
 };
@@ -238,9 +242,32 @@ async function addOrder(reload, onError) {
     }, reload, "Đã tạo đơn hàng", onError);
 }
 
+async function showEmployee(resource, row) {
+    const employee = await api(detail(resource, row));
+    openModal("Hồ sơ nhân viên", employee.maNV, "");
+    const fields = [
+        ["Họ tên", employee.hoTen], ["Số điện thoại", employee.soDienThoai],
+        ["Email", employee.email], ["Địa chỉ", employee.diaChi],
+        ["Chức vụ", employee.chucVu], ["Tài khoản liên kết", employee.tenDangNhap],
+        ["Trạng thái", employee.trangThai]
+    ];
+    for (const [label, value] of fields) {
+        const entry = document.createElement("p");
+        const title = document.createElement("strong");
+        title.textContent = label;
+        entry.append(title, document.createElement("br"), value || "—");
+        $("mb").append(entry);
+    }
+    $("btnSave").style.display = "none";
+}
+
 export function rowActions(cell, id, row, reload, onError) {
     const resource = resources[id];
     if (!resource) return;
+    if (id === "bNV") {
+        button(cell, "Xem", () => showEmployee(resource, row), onError);
+        cell.append(" ");
+    }
     button(cell, id === "bDH" ? "Đổi trạng thái" : "Sửa", () => edit(resource, row, reload, onError), onError);
     cell.append(" ");
     button(cell, "Xóa", () => dialog("Xóa " + resource.label, "Xóa", form => {

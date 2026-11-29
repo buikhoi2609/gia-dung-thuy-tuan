@@ -55,7 +55,7 @@ async function loadCategories() {
 
 const loadDM = () => loadTable("bDM", search("danh-muc", { q: "qDM" }), ["maDM", "tenDM", "moTa"]);
 const loadNCC = () => loadTable("bNCC", search("nha-cung-cap", { q: "qNCC" }), ["maNCC", "tenNCC", "soDienThoai", "email", "trangThai"]);
-const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV" }), ["maNV", "hoTen", "soDienThoai", "chucVu", "tenDangNhap", "trangThai"]);
+const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV", trangThai: "fNV" }), ["maNV", "hoTen", "soDienThoai", "email", "chucVu", "tenDangNhap", "trangThai"]);
 const loadTK = () => loadTable("bTK", "/api/auth/users", ["maNV", "tenDangNhap", "hoTen", "vaiTro"]);
 let orderTableRequest = 0;
 
@@ -161,7 +161,7 @@ export function initData(isAdmin, onError, viewer = false) {
 
     for (const [id, load] of Object.entries({
         qSP: loadSP, fDM: loadSP, qDM: loadDM, qNCC: loadNCC, qDH: loadDH,
-        fDH: loadDH, qNV: loadNV
+        fDH: loadDH, qNV: loadNV, fNV: loadNV
     })) {
         $(id).addEventListener("change", () => load().catch(onError));
     }
