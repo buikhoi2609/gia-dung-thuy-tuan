@@ -1,3 +1,15 @@
+function imageSource(value) {
+    // Product images in the frontend images directory may be saved as a filename.
+    if (/^[^\/\\:?#]+\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i.test(value)) {
+        return "./images/" + encodeURIComponent(value);
+    }
+    if (/^(?:frontend\/)?images\/[^/]/i.test(value)) {
+        return "./" + value.replace(/^frontend\//i, "");
+    }
+    if (/^(https?:\/\/|\.{1,2}\/|\/(?!\/))/i.test(value)) return value;
+    return "";
+}
+
 export function productImage(product) {
     const thumbnail = document.createElement("span");
     thumbnail.className = "product-thumbnail";
@@ -11,7 +23,8 @@ export function productImage(product) {
     fallback.textContent = /^\p{Extended_Pictographic}[\uFE0F]?$/u.test(value) ? value : "📦";
     thumbnail.append(fallback);
 
-    if (!/^(https?:\/\/|\.{1,2}\/|\/(?!\/))/i.test(value)) return thumbnail;
+    const source = imageSource(value);
+    if (!source) return thumbnail;
 
     const image = document.createElement("img");
     image.alt = name;
@@ -20,6 +33,6 @@ export function productImage(product) {
     image.referrerPolicy = "no-referrer";
     image.addEventListener("error", () => image.replaceWith(fallback), { once: true });
     thumbnail.replaceChildren(image);
-    image.src = value;
+    image.src = source;
     return thumbnail;
 }
