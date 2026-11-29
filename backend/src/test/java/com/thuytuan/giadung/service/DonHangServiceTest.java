@@ -3,6 +3,7 @@ package com.thuytuan.giadung.service;
 import com.thuytuan.giadung.dto.OrderItemDto;
 import com.thuytuan.giadung.dto.OrderRequest;
 import com.thuytuan.giadung.entity.DonHang;
+import com.thuytuan.giadung.entity.KhachHang;
 import com.thuytuan.giadung.entity.SanPham;
 import com.thuytuan.giadung.entity.TaiKhoan;
 import com.thuytuan.giadung.repository.DonHangRepository;
@@ -15,6 +16,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockMakers;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,8 +29,8 @@ class DonHangServiceTest {
     private final SanPhamRepository products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
     private final TaiKhoanRepository users = mock(TaiKhoanRepository.class, withSettings().mockMaker(MockMakers.PROXY));
     private final KhoSoRepository ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
-    private final DonHangService service = new DonHangService(
-        orders, products, users, mock(KhachHangRepository.class, withSettings().mockMaker(MockMakers.PROXY)), ledger);
+    private final KhachHangRepository customers = mock(KhachHangRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+    private final DonHangService service = new DonHangService(orders, products, users, customers, ledger);
     private final SanPham product = new SanPham();
 
     private OrderRequest request() {
@@ -78,5 +80,42 @@ class DonHangServiceTest {
         assertEquals(5, product.getSoLuongTon());
         assertFalse(order.getDaTruKho());
         verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void savesNewCustomerAndLinksItToTheOrder() {
+        OrderRequest request = request();
+        request.khachHangMoi = newCustomer();
+        when(customers.save(any(KhachHang.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        KhachHang customer = service.create(request).getKhachHang();
+
+        assertTrue(customer.getMaKH().matches("KH[0-9a-f]{18}"));
+        assertEquals("Khách mới", customer.getHoTen());
+        assertEquals("0900000000", customer.getSoDienThoai());
+        assertEquals("new@example.com", customer.getEmail());
+        assertEquals("Hà Nội", customer.getDiaChi());
+        verify(customers).save(customer);
+    }
+
+    @Test
+    void rejectsCombiningNewAndExistingCustomers() {
+        OrderRequest request = request();
+        request.maKH = "KH001";
+        request.khachHangMoi = newCustomer();
+
+        assertThrows(ResponseStatusException.class, () -> service.create(request));
+
+        verifyNoInteractions(customers);
+        verify(orders, never()).save(any());
+    }
+
+    private OrderRequest.CustomerUpdate newCustomer() {
+        var customer = new OrderRequest.CustomerUpdate();
+        customer.hoTen = " Khách mới ";
+        customer.soDienThoai = "0900000000";
+        customer.email = "new@example.com";
+        customer.diaChi = "Hà Nội";
+        return customer;
     }
 }
