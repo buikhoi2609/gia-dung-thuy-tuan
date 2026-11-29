@@ -1,4 +1,5 @@
-export const hosted = Boolean(document.querySelector('meta[name="app-hosted"]'));
+export const hosted = location.pathname === "/app/index.html" ||
+    Boolean(document.querySelector('meta[name="app-hosted"]'));
 
 
 export let API = hosted ? location.origin :

@@ -19,6 +19,13 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addRedirectViewController("/", "/app/index.html");
+        registry.addRedirectViewController("/app", "/app/index.html");
+        registry.addRedirectViewController("/app/", "/app/index.html");
+    }
+
+    @Override
     public void addCorsMappings(CorsRegistry r) {
         r.addMapping("/api/**")
          .allowedOriginPatterns(origins)

@@ -45,3 +45,12 @@ Chế độ xuất bản tắt tự đăng ký và không tạo tài khoản m�
 4. Bấm **Apply → OK → Run**. Khi log hiện `Started GiaDungThuyTuanApplication`, mở frontend và đăng nhập bằng tài khoản ứng dụng.
 
 Giữ mật khẩu trong cấu hình chạy cá nhân hoặc biến môi trường, tránh lưu trong tệp theo dõi bởi Git.
+
+## Mở website từ thiết bị khác trong cùng mạng
+
+1. Cập nhật nhánh `master`, sau đó chạy backend như bình thường. Nếu dùng IntelliJ, tải lại dự án Maven để IDE chép thư mục frontend khi build. Có thể chạy `mvn -f backend/pom.xml spring-boot:run` từ thư mục gốc.
+2. Trên máy chạy backend, mở PowerShell và chạy `ipconfig`. Tìm **IPv4 Address** của adapter Wi-Fi hoặc Ethernet đang dùng, ví dụ `192.168.1.25`.
+3. Gửi cho nhân viên đường dẫn dạng `http://192.168.1.25:8080/`, thay IP ví dụ bằng IP của máy bạn. Dùng cổng backend thực tế nếu đã đổi. Giữ backend hoạt động trong lúc nhân viên sử dụng.
+4. Trên điện thoại hoặc laptop cùng mạng, mở link và đăng nhập bằng tài khoản nhân viên. Nếu thiết bị không kết nối được, kiểm tra Windows Firewall trên máy chủ, cho phép cổng backend trên mạng **Private**, và kiểm tra Wi-Fi có chặn kết nối giữa thiết bị hay không.
+
+Địa chỉ LAN dùng HTTP. Dùng trong mạng nội bộ tin cậy và dùng tài khoản riêng cho từng nhân viên. Để truy cập qua Internet, dùng địa chỉ HTTPS của bản triển khai, ví dụ trên Render.
