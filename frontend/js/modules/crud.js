@@ -23,10 +23,12 @@ export const resources = {
     bSP: {
         path: "san-pham", label: "sản phẩm", key: "maSP", add: "btnAddSp",
         async fields(row) {
-            const categories = await api("/api/danh-muc");
+            const [categories, suppliers] = await Promise.all([api("/api/danh-muc"), api("/api/nha-cung-cap")]);
             return [
                 text("tenSP", "Tên sản phẩm", 150, true),
                 select("maDM", "Danh mục", [["", "Chọn danh mục"], ...categories.map(c => [c.maDM, c.tenDM])]),
+                select("maNCC", "Nhà cung cấp", [["", "Chưa gán nhà cung cấp"],
+                    ...suppliers.map(s => [s.maNCC, s.maNCC + " · " + s.tenNCC])], false),
                 text("donViTinh", "Đơn vị tính", 20, true, "Cái"),
                 number("giaNhap", "Giá nhập"), number("giaBan", "Giá bán"),
                 number("soLuongTon", "Số lượng tồn"), { ...text("hinhAnh", "Đường dẫn ảnh hoặc biểu tượng", 255, false, "📦"),

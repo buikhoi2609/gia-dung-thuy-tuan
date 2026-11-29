@@ -38,7 +38,8 @@ function search(path, fields) {
 }
 
 export const loadSP = () => loadTable("bSP", search("san-pham", { q: "qSP", maDM: "fDM" }), [
-    productImage, "maSP", "tenSP", row => row.danhMuc?.tenDM, row => fmt(row.giaBan),
+    productImage, "maSP", "tenSP", row => row.danhMuc?.maDM ?? "—", row => row.danhMuc?.tenDM,
+    row => row.maNCC ?? "—", row => fmt(row.giaBan),
     "soLuongTon", "trangThai"
 ]);
 

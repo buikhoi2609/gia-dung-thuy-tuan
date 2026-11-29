@@ -1,6 +1,7 @@
 package com.thuytuan.giadung.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -19,6 +20,11 @@ public class SanPham {
     @JoinColumn(name = "MaDM", nullable = false)
     @JsonIgnoreProperties("sanPhams")
     private DanhMuc danhMuc;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "MaNCC")
+    @JsonIgnore
+    private NhaCungCap nhaCungCap;
 
     @Column(name = "DonViTinh", length = 20)
     private String donViTinh = "Cái";
@@ -45,6 +51,8 @@ public class SanPham {
     public String getMaSP() { return maSP; } public void setMaSP(String v) { this.maSP = v; }
     public String getTenSP() { return tenSP; } public void setTenSP(String v) { this.tenSP = v; }
     public DanhMuc getDanhMuc() { return danhMuc; } public void setDanhMuc(DanhMuc v) { this.danhMuc = v; }
+    public String getMaNCC() { return nhaCungCap == null ? null : nhaCungCap.getMaNCC(); }
+    public void setNhaCungCap(NhaCungCap value) { this.nhaCungCap = value; }
     public String getDonViTinh() { return donViTinh; } public void setDonViTinh(String v) { this.donViTinh = v; }
     public BigDecimal getGiaNhap() { return giaNhap; } public void setGiaNhap(BigDecimal v) { this.giaNhap = v; }
     public BigDecimal getGiaBan() { return giaBan; } public void setGiaBan(BigDecimal v) { this.giaBan = v; }

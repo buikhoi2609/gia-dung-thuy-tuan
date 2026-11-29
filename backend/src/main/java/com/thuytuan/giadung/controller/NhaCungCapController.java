@@ -4,6 +4,7 @@ import com.thuytuan.giadung.entity.NhaCungCap;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
@@ -45,5 +46,11 @@ public class NhaCungCapController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable String id) { sups.deleteById(id); }
+    public void delete(@PathVariable String id) {
+        try {
+            sups.deleteById(id);
+        } catch (DataIntegrityViolationException error) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Nhà cung cấp đang được sử dụng", error);
+        }
+    }
 }

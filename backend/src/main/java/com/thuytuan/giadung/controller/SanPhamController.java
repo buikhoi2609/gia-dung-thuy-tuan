@@ -1,10 +1,9 @@
 package com.thuytuan.giadung.controller;
 
-import com.thuytuan.giadung.entity.*;
-import com.thuytuan.giadung.repository.*;
 import com.thuytuan.giadung.entity.DanhMuc;
 import com.thuytuan.giadung.entity.SanPham;
 import com.thuytuan.giadung.repository.DanhMucRepository;
+import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,7 +17,13 @@ import java.util.List;
 public class SanPhamController {
     private final SanPhamRepository prods;
     private final DanhMucRepository cats;
-    public SanPhamController(SanPhamRepository p, DanhMucRepository c) { this.prods = p; this.cats = c; }
+    private final NhaCungCapRepository suppliers;
+
+    public SanPhamController(SanPhamRepository prods, DanhMucRepository cats, NhaCungCapRepository suppliers) {
+        this.prods = prods;
+        this.cats = cats;
+        this.suppliers = suppliers;
+    }
 
     @GetMapping
     public List<SanPham> all(@RequestParam(required = false) String q,
@@ -58,6 +63,11 @@ public class SanPhamController {
         } else {
             p = one(id);
         }
+        // Older clients omit maNCC. An empty string explicitly clears the supplier.
+        if (dto.maNCC != null) {
+            p.setNhaCungCap(dto.maNCC.isBlank() ? null : suppliers.findById(dto.maNCC.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã nhà cung cấp không tồn tại")));
+        }
         p.setTenSP(dto.tenSP); p.setDanhMuc(dm);
         p.setDonViTinh(dto.donViTinh); p.setHinhAnh(dto.hinhAnh); p.setGiaNhap(dto.giaNhap);
         p.setGiaBan(dto.giaBan); p.setSoLuongTon(dto.soLuongTon); p.setTrangThai(dto.trangThai);
@@ -70,6 +80,7 @@ public class SanPhamController {
     // DTO nhan maDM dang String thay vi object DanhMuc
     public static class SanPhamDto {
         public String maSP; public String tenSP; public String maDM;
+        public String maNCC;
         public String donViTinh = "Cái";
         public java.math.BigDecimal giaNhap = java.math.BigDecimal.ZERO;
         public java.math.BigDecimal giaBan = java.math.BigDecimal.ZERO;
