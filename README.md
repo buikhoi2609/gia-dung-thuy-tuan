@@ -8,7 +8,7 @@
 
 ## Chạy nhanh (3 bước)
 1. **database**: mở `database/database.sql` trong SSMS/sqlcmd và Execute → tạo DB `QuanLyCuaHangGiaDung`.
-2. **backend**: `cd backend` → sửa user/pass SQL Server trong `src/main/resources/application.properties` → `mvn spring-boot:run` (API ở `http://localhost:8080`).
+2. **backend**: `cd backend` → đặt biến môi trường SQL Server theo mục sửa lỗi bên dưới → `mvn spring-boot:run` (API ở `http://localhost:8080`).
 3. **frontend**: mở `frontend/index.html` bằng trình duyệt (nhấp đúp, hoặc Live Server) → đăng nhập `admin / 123456`.
 
 Token đăng nhập lưu ở `localStorage`, gửi kèm header `X-Auth-Token` cho mọi API (trừ login/register).
@@ -36,3 +36,12 @@ Cấu hình các biến trong phần Secrets hoặc Environment của máy chủ
 | `VIEWER_USERNAME`, `VIEWER_PASSWORD` | Tài khoản Người xem được tạo lúc khởi động. Dùng mật khẩu riêng ít nhất 12 ký tự và gửi riêng cho người được cấp quyền. |
 
 Chế độ xuất bản tắt tự đăng ký và không tạo tài khoản mẫu. Tài khoản Người xem đọc các dữ liệu nghiệp vụ hiển thị trên giao diện, gồm sản phẩm, khách hàng, đơn hàng, kho và báo cáo. Dùng cơ sở dữ liệu trình diễn riêng nếu nội dung hiện có không phù hợp để chia sẻ. Quyền sửa dữ liệu và quản lý nhân viên bị chặn tại API.
+
+## Sửa lỗi SQL Server “Login failed for user” trên IntelliJ
+
+1. Mở **Run → Edit Configurations…**, chọn cấu hình chạy `GiaDungThuyTuanApplication`, rồi mở **Environment variables**.
+2. Thêm `DATABASE_PASSWORD` với mật khẩu thật của tài khoản SQL Server. Mặc định backend dùng `ankhoi_app` và database `QuanLyCuaHangDB` trên cổng `1433`. Nếu dùng tài khoản khác, thêm `DATABASE_USERNAME`. Nếu tên database, máy chủ hoặc cổng khác, thêm `DATABASE_URL` với JDBC URL tương ứng.
+3. Kiểm tra trong SSMS bằng **SQL Server Authentication**, cùng máy chủ, tài khoản và database. Nếu SSMS cũng báo lỗi, kiểm tra tài khoản đã được bật, chế độ SQL Server Authentication được cho phép và tài khoản có quyền vào database.
+4. Bấm **Apply → OK → Run**. Khi log hiện `Started GiaDungThuyTuanApplication`, mở frontend và đăng nhập bằng tài khoản ứng dụng.
+
+Giữ mật khẩu trong cấu hình chạy cá nhân hoặc biến môi trường, tránh lưu trong tệp theo dõi bởi Git.
