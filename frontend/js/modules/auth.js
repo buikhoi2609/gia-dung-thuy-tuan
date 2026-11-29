@@ -1,6 +1,7 @@
 
 import {
     API,
+    hosted,
     setAPI,
     setUser
 } from "../config/config.js";
@@ -19,6 +20,9 @@ export function showReg(isReg) {
 
 export function initAuth() {
     $("apiUrl").value = API;
+    $("apiSettings").hidden = hosted;
+    $("backendHint").hidden = hosted;
+    $("registerLink").hidden = hosted;
 
     $("goReg").onclick = event => {
         event.preventDefault();
@@ -34,7 +38,7 @@ export function initAuth() {
         event.preventDefault();
 
         const url = $("apiUrl").value.trim().replace(/\/$/, "");
-        setAPI(url);
+        if (!hosted) setAPI(url);
 
         try {
             const user = await api("/api/auth/login", {

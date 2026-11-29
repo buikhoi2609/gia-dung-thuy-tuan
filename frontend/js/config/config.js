@@ -1,5 +1,7 @@
+export const hosted = Boolean(document.querySelector('meta[name="app-hosted"]'));
 
-export let API =
+
+export let API = hosted ? location.origin :
     localStorage.getItem("ankhang_api") ||
     "http://localhost:8080";
 

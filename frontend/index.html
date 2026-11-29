@@ -67,23 +67,25 @@
             <!-- Form đăng nhập -->
             <div id="fL">
 
-                <label>Địa chỉ backend (API)</label>
-                <input id="apiUrl" style="width: 100%;" value="http://localhost:8080">
-                <br><br>
+                <div id="apiSettings">
+                    <label for="apiUrl">Địa chỉ backend (API)</label>
+                    <input id="apiUrl" style="width: 100%;" value="http://localhost:8080">
+                    <br><br>
+                </div>
 
                 <label>Tên đăng nhập</label>
-                <input id="l_u" style="width: 100%;" placeholder="admin">
+                <input id="l_u" style="width: 100%;" autocomplete="username">
                 <br><br>
 
                 <label>Mật khẩu</label>
-                <input id="l_p" type="password" style="width: 100%;" placeholder="123456">
+                <input id="l_p" type="password" style="width: 100%;" autocomplete="current-password">
                 <br><br>
 
                 <button class="btn bp" style="width: 100%;" id="btnLogin">
                     Đăng nhập
                 </button>
 
-                <p style="margin-top: 10px; font-size: 13px; color: var(--mut);">
+                <p id="registerLink" style="margin-top: 10px; font-size: 13px; color: var(--mut);">
                     Chưa có TK?
                     <a href="#" id="goReg">Đăng ký</a>
                 </p>
@@ -116,10 +118,8 @@
 
             <p id="ae" style="font-size: 13px; margin-top: 10px; color: #dc2626;"></p>
 
-            <div class="cfg">
+            <div class="cfg" id="backendHint">
                 💡 Backend mặc định:
-                <b>admin / 123456</b> (Quản lý) •
-                <b>nhanvien / 123456</b> (Nhân viên).
                 Bật backend trước rồi mới đăng nhập.
             </div>
 

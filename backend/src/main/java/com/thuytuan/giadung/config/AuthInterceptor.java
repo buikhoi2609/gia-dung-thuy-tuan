@@ -32,6 +32,12 @@ public class AuthInterceptor implements HandlerInterceptor {
         req.setAttribute("tenDangNhap", s.tenDangNhap());
         req.setAttribute("vaiTro", s.vaiTro());
         // chi Quan ly moi duoc vao /api/nhan-vien va xem /api/auth/users
+        if ("Người xem".equals(s.vaiTro()) && !("GET".equals(req.getMethod()) || path.equals("/api/auth/logout"))) {
+            res.setStatus(403);
+            res.setContentType("application/json;charset=UTF-8");
+            res.getWriter().write("{\"error\":\"Tai khoan chi co quyen xem\"}");
+            return false;
+        }
         if ((path.startsWith("/api/nhan-vien") || path.equals("/api/auth/users"))
                 && !"Quản lý".equals(s.vaiTro())) {
             res.setStatus(403);

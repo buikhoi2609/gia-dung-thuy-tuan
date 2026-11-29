@@ -111,8 +111,8 @@ async function report() {
         fmt(daily.reduce((total, row) => total + Number(row.doanhThu), 0));
 }
 
-export function initData(isAdmin, onError, demo = false) {
-    readOnly = demo;
+export function initData(isAdmin, onError, viewer = false) {
+    readOnly = viewer;
     const now = new Date();
     const year = now.getFullYear();
     $("rpM").value = year + "-" + String(now.getMonth() + 1).padStart(2, "0");
@@ -137,10 +137,9 @@ export function initData(isAdmin, onError, demo = false) {
         bKho: () => Promise.all([loadKho(), loadSP(), dashboard(year)])
     };
     refresh = id => reload[id]();
-    if (demo) {
+    if (viewer) {
         for (const { add } of Object.values(resources)) $(add).hidden = true;
         $("btnNhap").hidden = true;
-        $("btnCsv").hidden = true;
     } else {
         bindMutations(isAdmin, refresh, onError);
     }

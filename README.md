@@ -22,8 +22,17 @@ Token đăng nhập lưu ở `localStorage`, gửi kèm header `X-Auth-Token` ch
 - `GET /api/kho/ton-kho`, `POST /api/kho/nhap`, `GET /api/kho/so`
 - `GET /api/thong-ke/tong-quan | /doanh-thu-ngay?nam=&thang= | /doanh-thu-thang?nam= | /ban-chay?top=`
 
-## Bản xem thử trên GitHub Pages
+## Xuất bản đường link yêu cầu đăng nhập
 
-Bản xem thử mở giao diện với dữ liệu mẫu, không yêu cầu đăng nhập, Java hoặc SQL Server. Khách có thể xem tổng quan, lọc sản phẩm, xem đơn hàng mẫu, tồn kho và báo cáo. Các thao tác ghi dữ liệu chỉ có trong phiên bản chạy cùng backend.
+Triển khai `Dockerfile` từ thư mục gốc trên máy chủ hỗ trợ container và có HTTPS. Container phục vụ cả giao diện và API trên cùng tên miền. Dùng địa chỉ HTTPS do máy chủ cấp làm đường link chia sẻ. GitHub lưu mã nguồn, còn máy chủ chạy Spring Boot.
 
-Để xuất bản lần đầu, chủ repository vào **Settings → Pages → Deploy from a branch**, chọn nhánh **master** và thư mục **/ (root)**, rồi bấm **Save**. Khi GitHub báo triển khai thành công, mở liên kết **Visit site** trong trang Pages. Trang gốc tự mở bản xem thử. Để chạy ứng dụng với backend, mở `frontend/index.html` qua máy chủ HTTP như Live Server và dùng URL không có tham số `demo=1`.
+Cấu hình các biến trong phần Secrets hoặc Environment của máy chủ:
+
+| Biến | Giá trị |
+|---|---|
+| `DATABASE_URL` | JDBC URL của SQL Server mà máy chủ truy cập được. Tạo database trước và dùng TLS với chứng chỉ hợp lệ. |
+| `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Tài khoản dịch vụ SQL Server. Khi chạy cục bộ, cũng cần đặt `DATABASE_PASSWORD` theo máy của bạn. |
+| `APP_BASE_URL` | Origin HTTPS của website, ví dụ `https://giadung.example.com`, không có dấu gạch chéo cuối. |
+| `VIEWER_USERNAME`, `VIEWER_PASSWORD` | Tài khoản Người xem được tạo lúc khởi động. Dùng mật khẩu riêng ít nhất 12 ký tự và gửi riêng cho người được cấp quyền. |
+
+Chế độ xuất bản tắt tự đăng ký và không tạo tài khoản mẫu. Tài khoản Người xem đọc các dữ liệu nghiệp vụ hiển thị trên giao diện, gồm sản phẩm, khách hàng, đơn hàng, kho và báo cáo. Dùng cơ sở dữ liệu trình diễn riêng nếu nội dung hiện có không phù hợp để chia sẻ. Quyền sửa dữ liệu và quản lý nhân viên bị chặn tại API.

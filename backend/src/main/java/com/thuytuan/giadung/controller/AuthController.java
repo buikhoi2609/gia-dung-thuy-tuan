@@ -9,6 +9,7 @@ import com.thuytuan.giadung.service.TokenStore;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,12 +22,16 @@ public class AuthController {
     private final TaiKhoanRepository users;
     private final PasswordEncoder enc;
     private final TokenStore tokens;
+    @Value("${app.registration.enabled:true}")
+    private boolean registrationEnabled;
     public AuthController(TaiKhoanRepository u, PasswordEncoder e, TokenStore t) {
         this.users = u; this.enc = e; this.tokens = t;
     }
 
     @PostMapping("/register")
     public Map<String,Object> register(@Valid @RequestBody RegisterRequest r) {
+        if (!registrationEnabled)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tự đăng ký đã được tắt");
         if (r.tenDangNhap == null || r.tenDangNhap.isBlank() || r.matKhau == null || r.matKhau.length() < 4)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ten dang nhap / mat khau (>=4 ky tu) khong hop le");
         if (users.existsByTenDangNhap(r.tenDangNhap))
@@ -36,7 +41,7 @@ public class AuthController {
         t.setTenDangNhap(r.tenDangNhap.trim());
         t.setMatKhau(enc.encode(r.matKhau));
         t.setHoTen(r.hoTen != null ? r.hoTen : r.tenDangNhap);
-        t.setVaiTro("Quản lý".equals(r.vaiTro) ? "Quản lý" : "Nhân viên");
+        t.setVaiTro("Nhân viên");
         t.setNgayTao(LocalDate.now());
         users.save(t);
         return Map.of("message", "Dang ky thanh cong", "tenDangNhap", t.getTenDangNhap());

@@ -1,10 +1,7 @@
-import { demoApi, demoMode } from "./demo.js";
 
 import { API, TOKEN } from "../config/config.js";
 
 export async function api(path, opt = {}) {
-    if (demoMode) return demoApi(path, opt.method);
-
     const response = await fetch(API + path, {
         ...opt,
         headers: {
