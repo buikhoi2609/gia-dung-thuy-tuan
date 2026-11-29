@@ -127,3 +127,11 @@ body {
     width: 64px;
     height: 64px;
 }
+
+.product-upload-preview {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}

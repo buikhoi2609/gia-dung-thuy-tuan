@@ -173,10 +173,46 @@ async function edit(resource, row, reload, onError) {
     }
 
     const fields = await resource.fields(row);
+    let photoInput;
+    let uploadedPhoto;
     dialog((row ? "Sửa " : "Thêm ") + resource.label, "Lưu", form => {
         input(form, { ...text(resource.key, "Mã", 20, true), readOnly: Boolean(row) }, row?.[resource.key]);
         for (const field of fields) input(form, field, row?.[field.name]);
-    }, data => send(row ? detail(resource, row) : endpoint(resource), row ? "PUT" : "POST", data),
+        if (resource === resources.bSP) {
+            photoInput = input(form, { name: "", label: "Chọn ảnh JPG hoặc PNG (tối đa 5 MB)", type: "file" });
+            photoInput.accept = "image/jpeg,image/png";
+            const preview = document.createElement("img");
+            preview.alt = "Ảnh sản phẩm xem trước";
+            preview.className = "product-upload-preview";
+            preview.hidden = true;
+            form.append(preview);
+            photoInput.addEventListener("change", () => {
+                uploadedPhoto = undefined;
+                preview.hidden = true;
+                const photo = photoInput.files[0];
+                if (!photo || photo.size > 5 * 1024 * 1024) return;
+                const reader = new FileReader();
+                reader.addEventListener("load", () => {
+                    if (photoInput.files[0] !== photo) return;
+                    preview.src = reader.result;
+                    preview.hidden = false;
+                });
+                reader.readAsDataURL(photo);
+            });
+        }
+    }, async data => {
+        const photo = photoInput?.files[0];
+        if (photo) {
+            if (photo.size > 5 * 1024 * 1024) throw new Error("Ảnh tối đa 5 MB");
+            if (!uploadedPhoto) {
+                const body = new FormData();
+                body.append("file", photo);
+                uploadedPhoto = await api("/api/san-pham/anh", { method: "POST", body });
+            }
+            data.hinhAnh = uploadedPhoto.url;
+        }
+        return send(row ? detail(resource, row) : endpoint(resource), row ? "PUT" : "POST", data);
+    },
     reload, "Đã lưu " + resource.label, onError);
 }
 

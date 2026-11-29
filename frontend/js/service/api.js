@@ -5,7 +5,7 @@ export async function api(path, opt = {}) {
     const response = await fetch(API + path, {
         ...opt,
         headers: {
-            "Content-Type": "application/json",
+            ...(opt.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
 
             ...(TOKEN
                 ? { "X-Auth-Token": TOKEN }

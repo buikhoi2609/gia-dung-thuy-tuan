@@ -1,3 +1,5 @@
+import { API } from "../config/config.js";
+
 const imageDirectory = new URL("../../images/", import.meta.url);
 
 const sampleImages = {
@@ -12,6 +14,7 @@ const sampleImages = {
 };
 
 function imageSource(value) {
+    if (/^\/product-images\/[a-f0-9-]{36}\.(jpg|png)$/.test(value)) return API + value;
     // Product images in the frontend images directory may be saved as a filename.
     if (/^[^\/\\:?#]+\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i.test(value)) {
         return new URL(encodeURIComponent(value), imageDirectory).href;
