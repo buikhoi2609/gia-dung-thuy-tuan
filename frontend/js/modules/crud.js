@@ -186,19 +186,25 @@ async function addOrder(reload, onError) {
     const newCustomerOption = "__tao_khach_hang_moi__";
     const customerFields = [text("hoTen", "Họ tên", 100, true), ...contact(true)];
     dialog("Thêm đơn hàng", "Lưu", form => {
-        const customer = input(form, select("maKH", "Khách hàng", [["", "Khách lẻ"], [newCustomerOption, "Tạo khách hàng mới"],
+        const customerGroup = document.createElement("div");
+        customerGroup.className = "order-customer";
+        form.classList.add("order-form");
+        form.append(customerGroup);
+        const customer = input(customerGroup, select("maKH", "Khách hàng", [["", "Khách lẻ"], [newCustomerOption, "Tạo khách hàng mới"],
             ...customers.map(c => [c.maKH, c.maKH + " · " + c.hoTen])], false));
         const details = document.createElement("fieldset");
-        details.className = "fm fl";
+        details.className = "fm fl order-section";
         const legend = document.createElement("legend");
         legend.textContent = "Thông tin khách hàng sẽ được cập nhật khi lưu đơn";
         details.append(legend);
         form.append(details);
+        const code = input(details, { ...text("", "Mã khách hàng", 20), readOnly: true });
         const controls = customerFields.map(field => input(details, field));
         const showCustomer = () => {
             const row = customers.find(c => c.maKH === customer.value);
             const creating = customer.value === newCustomerOption;
-            details.style.display = row || creating ? "" : "none";
+            details.hidden = !row && !creating;
+            code.value = row?.maKH ?? "Tự động khi lưu";
             legend.textContent = creating ? "Thông tin khách hàng mới" : "Thông tin khách hàng sẽ được cập nhật khi lưu đơn";
             for (const control of controls) {
                 control.disabled = !row && !creating;
@@ -207,13 +213,21 @@ async function addOrder(reload, onError) {
         };
         customer.addEventListener("change", showCustomer);
         showCustomer();
+        button(customerGroup, "+ Thêm khách hàng", () => {
+            customer.value = newCustomerOption;
+            showCustomer();
+            controls[0].focus();
+        }, onError);
         input(form, select("phuongThucThanhToan", "Thanh toán", choices(["Tiền mặt", "Chuyển khoản", "Thẻ"])));
-        const lines = document.createElement("div");
-        lines.className = "fl";
+        const lines = document.createElement("fieldset");
+        lines.className = "fl order-section";
+        const productsTitle = document.createElement("legend");
+        productsTitle.textContent = "Sản phẩm trong đơn";
+        lines.append(productsTitle);
         form.append(lines);
         function addLine() {
             const line = document.createElement("div");
-            line.className = "fm";
+            line.className = "fm order-line";
             lines.append(line);
             const product = input(line, select("", "Sản phẩm", products.map(p => [p.maSP, p.tenSP + " (" + p.maSP + ")"])));
             const quantity = input(line, number("", "Số lượng", "1", 1));
@@ -226,7 +240,7 @@ async function addOrder(reload, onError) {
             }, onError);
         }
         addLine();
-        button(form, "Thêm dòng sản phẩm", addLine, onError);
+        button(lines, "Thêm dòng sản phẩm", addLine, onError);
     }, data => {
         const lines = items.map(({ product, quantity }) => ({ maSP: product.value, soLuong: Number(quantity.value) }));
         if (new Set(lines.map(line => line.maSP)).size !== lines.length) {

@@ -67,3 +67,35 @@ body {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.order-form label > input,
+.order-form label > select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.order-form .order-section {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.order-form .order-section[hidden] {
+    display: none;
+}
+
+.order-form .order-section legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.order-form .order-customer > button,
+.order-form .order-line {
+    margin-bottom: 8px;
+}
+
+.order-form .order-customer > button {
+    margin-top: 6px;
+}
