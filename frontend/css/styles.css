@@ -1,0 +1,22 @@
+/* CSS nền tảng */
+@import url("./base.css");
+
+/* Bố cục tổng thể */
+@import url("./layout.css");
+
+/* Thành phần giao diện */
+@import url("./components.css");
+
+/* Dashboard */
+@import url("./dashboard.css");
+
+/* Đăng nhập và đăng ký */
+@import url("./auth.css");
+
+/* Responsive */
+@import url("./responsive.css");
+
+body {
+    background-color: lightblue;
+    font-family: Arial, sans-serif;
+}

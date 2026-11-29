@@ -1,0 +1,282 @@
+
+/* BUTTON */
+.btn {
+    border: none;
+    border-radius: 9px;
+    padding: 9px 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.bp {
+    background: var(--pri);
+    color: #fff;
+}
+
+.bp:hover {
+    background: var(--pri2);
+}
+
+.bg {
+    background: #fff;
+    border: 1px solid var(--line);
+}
+
+.br {
+    background: #dc2626;
+    color: #fff;
+}
+
+.ba {
+    background: #f59e0b;
+    color: #fff;
+}
+
+.bgr {
+    background: #16a34a;
+    color: #fff;
+}
+
+.bd {
+    background: #0f172a;
+    color: #fff;
+}
+
+.sm {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 7px;
+}
+
+/* CARD */
+.card {
+    background: var(--c);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+/* TOOLBAR */
+.tb {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+/* INPUT */
+input,
+select,
+textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--pri);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* TABLE */
+.tw {
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.6px;
+    min-width: 720px;
+}
+
+th {
+    background: #f1f5f9;
+    text-align: left;
+    padding: 10px;
+    font-size: 12px;
+    color: #475569;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+td {
+    padding: 9px 10px;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+tr:hover td {
+    background: #f8fafc;
+}
+
+/* BADGE */
+.bdg {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.g {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.r {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.a {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.b {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.gr {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+/* PRICE */
+.mn {
+    font-weight: 700;
+    color: #0f766e;
+    white-space: nowrap;
+}
+
+/* MODAL */
+.ov {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 99;
+    padding: 14px;
+}
+
+.ov.o {
+    display: flex;
+}
+
+.md {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    width: 600px;
+    max-width: 100%;
+    max-height: 92vh;
+    overflow: auto;
+}
+
+/* FORM */
+.fm {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.fl {
+    grid-column: 1 / -1;
+}
+
+label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    display: block;
+    margin-bottom: 3px;
+}
+
+/* TOAST */
+.tst {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    z-index: 200;
+}
+
+.tst div {
+    background: #0f172a;
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+/* KEY VALUE */
+.kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 14px;
+}
+
+/* IMAGE */
+.pimg {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 24px;
+    background: linear-gradient(135deg, #ccfbf1, #fef3c7);
+}
+
+/* CONFIGURATION */
+.cfg {
+    background: #fffbeb;
+    border: 1px dashed #f59e0b;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+/* PRINT */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #printArea,
+    #printArea * {
+        visibility: visible;
+    }
+
+    #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block !important;
+    }
+}

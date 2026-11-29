@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Hệ thống quản lý bán hàng Gia Dụng Thuỷ Tuấn">
+
+    <title>Gia Dụng Thuỷ Tuấn | Quản lý bán hàng</title>
+
+    <!-- CSS chính -->
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="top">
+        <div style="font-size: 26px;">🏠</div>
+
+        <div>
+            <b>Gia Dụng Thuỷ Tuấn</b>
+            <br>
+            <small style="opacity: 0.85;">
+                frontend/ • gọi API backend/ • dữ liệu ở database/
+            </small>
+        </div>
+
+        <span class="chip" id="chip">Chưa đăng nhập</span>
+
+        <button class="btn bg sm" id="btnOut" style="display: none;">
+            Đăng xuất
+        </button>
+    </header>
+
+
+    <!-- ==================== AUTHENTICATION ==================== -->
+    <div id="auth">
+
+        <!-- Giới thiệu cửa hàng -->
+        <div class="al">
+            <div style="font-size: 38px;">🍚🌀🥤🔥</div>
+
+            <h2>Cửa hàng đồ gia dụng Thuỷ Tuấn</h2>
+
+            <p style="margin: 10px 0; font-size: 14px;">
+                Frontend gọi REST API của
+                <b>backend</b> (Spring Boot), dữ liệu lưu ở
+                <b>database</b> (SQL Server).
+            </p>
+
+            <ul>
+                <li>🔐 Đăng nhập token + phân quyền Quản lý / Nhân viên</li>
+                <li>📦 SP • 🗂️ DM • 🏭 NCC • 🧍 KH • 👔 NV</li>
+                <li>🧾 Đơn hàng tự tính tiền, tự trừ/hoàn kho</li>
+                <li>📈 Thống kê ngày / tháng / năm + xuất CSV</li>
+            </ul>
+        </div>
+
+        <!-- Form đăng nhập và đăng ký -->
+        <div class="ar">
+
+            <h3 id="at">Đăng nhập</h3>
+            <br>
+
+            <!-- Form đăng nhập -->
+            <div id="fL">
+
+                <label>Địa chỉ backend (API)</label>
+                <input id="apiUrl" style="width: 100%;" value="http://localhost:8080">
+                <br><br>
+
+                <label>Tên đăng nhập</label>
+                <input id="l_u" style="width: 100%;" placeholder="admin">
+                <br><br>
+
+                <label>Mật khẩu</label>
+                <input id="l_p" type="password" style="width: 100%;" placeholder="123456">
+                <br><br>
+
+                <button class="btn bp" style="width: 100%;" id="btnLogin">
+                    Đăng nhập
+                </button>
+
+                <p style="margin-top: 10px; font-size: 13px; color: var(--mut);">
+                    Chưa có TK?
+                    <a href="#" id="goReg">Đăng ký</a>
+                </p>
+            </div>
+
+
+            <!-- Form đăng ký -->
+            <div id="fR" style="display: none;">
+
+                <label>Tên đăng nhập</label>
+                <input id="r_u" style="width: 100%;">
+                <br><br>
+
+                <label>Họ tên</label>
+                <input id="r_n" style="width: 100%;">
+                <br><br>
+
+                <label>Mật khẩu (≥4 ký tự)</label>
+                <input id="r_p" type="password" style="width: 100%;">
+                <br><br>
+
+                <button class="btn bgr" style="width: 100%;" id="btnReg">
+                    Tạo tài khoản nhân viên
+                </button>
+
+                <p style="margin-top: 10px; font-size: 13px;">
+                    <a href="#" id="goLogin">Quay lại đăng nhập</a>
+                </p>
+            </div>
+
+            <p id="ae" style="font-size: 13px; margin-top: 10px; color: #dc2626;"></p>
+
+            <div class="cfg">
+                💡 Backend mặc định:
+                <b>admin / 123456</b> (Quản lý) •
+                <b>nhanvien / 123456</b> (Nhân viên).
+                Bật backend trước rồi mới đăng nhập.
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ==================== MAIN APPLICATION ==================== -->
+    <div id="app" style="display: none;">
+
+        <div class="lay">
+
+            <!-- ==================== SIDEBAR ==================== -->
+            <aside class="side">
+
+                <h4>Tổng quan</h4>
+
+                <div class="ni on" data-pg="dash">
+                    📊 Dashboard
+                </div>
+
+                <div class="ni" data-pg="bc">
+                    📈 Thống kê & báo cáo
+                </div>
+
+
+                <h4>Hàng hóa</h4>
+
+                <div class="ni" data-pg="sp">
+                    📦 Sản phẩm
+                </div>
+
+                <div class="ni" data-pg="dm">
+                    🗂️ Danh mục
+                </div>
+
+                <div class="ni" data-pg="ncc">
+                    🏭 Nhà cung cấp
+                </div>
+
+                <div class="ni" data-pg="kho">
+                    📦 Tồn kho & nhập hàng
+                </div>
+
+
+                <h4>Kinh doanh</h4>
+
+                <div class="ni" data-pg="dh">
+                    🧾 Đơn hàng
+                </div>
+
+                <div class="ni" data-pg="kh">
+                    🧍 Khách hàng
+                </div>
+
+
+                <h4>Hệ thống</h4>
+
+                <div class="ni" id="niNV" data-pg="nv">
+                    👔 Nhân viên
+                </div>
+
+                <div class="ni" id="niTK" data-pg="tk">
+                    👥 Tài khoản
+                </div>
+
+            </aside>
+
+
+            <!-- ==================== MAIN CONTENT ==================== -->
+            <main class="main">
+
+                <!-- ========== DASHBOARD ========== -->
+                <section id="p-dash" class="pg on">
+
+                    <h2>Tổng quan kinh doanh 👋</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        Xin chào <b id="hi"></b> — số liệu lấy trực tiếp từ API.
+                    </p>
+
+                    <div class="st">
+
+                        <div class="s">
+                            <b id="dRev">–</b>
+                            <span>Doanh thu (hoàn tất)</span>
+                        </div>
+
+                        <div class="s">
+                            <b id="dOrd">–</b>
+                            <span>Đơn hàng</span>
+                        </div>
+
+                        <div class="s">
+                            <b id="dPro">–</b>
+                            <span>Sản phẩm</span>
+                        </div>
+
+                        <div class="s">
+                            <b id="dLow">–</b>
+                            <span>Sắp hết hàng</span>
+                        </div>
+
+                    </div>
+
+                    <div class="grid2">
+
+                        <div class="card">
+                            <h3>
+                                📈 Doanh thu 12 tháng (<span id="y0"></span>)
+                            </h3>
+
+                            <canvas class="chart" id="c7" width="600" height="220"></canvas>
+                        </div>
+
+                        <div class="card">
+                            <h3>🏆 Sản phẩm bán chạy</h3>
+                            <div id="best"></div>
+                        </div>
+
+                    </div>
+
+                    <div class="card">
+                        <h3>⚠️ Cảnh báo sắp hết hàng</h3>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Ảnh</th>
+                                        <th>Mã</th>
+                                        <th>Tên</th>
+                                        <th>Tồn</th>
+                                        <th>Giá bán</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="lowB"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+
+
+                <!-- ========== REPORT ========== -->
+                <section id="p-bc" class="pg">
+
+                    <h2>Thống kê & báo cáo</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/thong-ke/*
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <label style="align-self: center;">Tháng</label>
+                            <input type="month" id="rpM">
+
+                            <label style="align-self: center;">Năm</label>
+                            <input type="number" id="rpY" style="width: 100px;">
+
+                            <button class="btn bp" id="btnRp">
+                                Xem báo cáo
+                            </button>
+
+                            <button class="btn bg" id="btnCsv">
+                                ⬇ Xuất CSV
+                            </button>
+
+                        </div>
+
+                        <div class="grid2">
+
+                            <div>
+                                <h3>Doanh thu từng ngày</h3>
+
+                                <canvas class="chart" id="cM" width="600" height="220"></canvas>
+                            </div>
+
+                            <div>
+                                <h3>
+                                    Doanh thu 12 tháng năm <span id="yL"></span>
+                                </h3>
+
+                                <canvas class="chart" id="cY" width="600" height="220"></canvas>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Kết quả</h3>
+                        <div id="rpOut"></div>
+                    </div>
+
+                </section>
+
+
+                <!-- ========== PRODUCT ========== -->
+                <section id="p-sp" class="pg">
+
+                    <h2>Quản lý sản phẩm</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/san-pham
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <input id="qSP" placeholder="🔍 Tìm mã / tên SP…" style="flex: 1; min-width: 200px;">
+
+                            <select id="fDM">
+                                <option value="">— Tất cả danh mục —</option>
+                            </select>
+
+                            <button class="btn bp" id="btnAddSp">
+                                + Thêm sản phẩm
+                            </button>
+
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Ảnh</th>
+                                        <th>Mã</th>
+                                        <th>Tên</th>
+                                        <th>Danh mục</th>
+                                        <th>Giá bán</th>
+                                        <th>Tồn</th>
+                                        <th>TT</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bSP"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== CATEGORY ========== -->
+                <section id="p-dm" class="pg">
+
+                    <h2>Quản lý danh mục</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/danh-muc
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <input id="qDM" placeholder="🔍 Tìm danh mục…" style="flex: 1;">
+
+                            <button class="btn bp" id="btnAddDm">
+                                + Thêm danh mục
+                            </button>
+
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã DM</th>
+                                        <th>Tên</th>
+                                        <th>Mô tả</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bDM"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== SUPPLIER ========== -->
+                <section id="p-ncc" class="pg">
+
+                    <h2>Quản lý nhà cung cấp</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/nha-cung-cap
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <input id="qNCC" placeholder="🔍 Tìm NCC…" style="flex: 1;">
+
+                            <button class="btn bp" id="btnAddNcc">
+                                + Thêm NCC
+                            </button>
+
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã</th>
+                                        <th>Tên</th>
+                                        <th>SĐT</th>
+                                        <th>Email</th>
+                                        <th>TT</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bNCC"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== INVENTORY ========== -->
+                <section id="p-kho" class="pg">
+
+                    <h2>Tồn kho & nhập hàng</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/kho/ton-kho • /nhap • /so
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+                            <button class="btn bgr" id="btnNhap">
+                                📥 Nhập hàng vào kho
+                            </button>
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã</th>
+                                        <th>Tên</th>
+                                        <th>Tồn</th>
+                                        <th>Mức</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bKho"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+
+                    <div class="card">
+
+                        <h3>📒 Sổ nhập – xuất kho</h3>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Ngày</th>
+                                        <th>Sản phẩm</th>
+                                        <th>Loại</th>
+                                        <th>SL</th>
+                                        <th>Ghi chú</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bSo"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== ORDER ========== -->
+                <section id="p-dh" class="pg">
+
+                    <h2>Quản lý đơn hàng</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/don-hang — Mới → Xác nhận (trừ kho) → Hoàn tất • Hủy hoàn kho
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <input id="qDH" placeholder="🔍 Tìm mã ĐH / tên KH…" style="flex: 1; min-width: 200px;">
+
+                            <select id="fDH">
+                                <option value="">Mọi trạng thái</option>
+                                <option>Mới</option>
+                                <option>Đã xác nhận</option>
+                                <option>Hoàn tất</option>
+                                <option>Đã hủy</option>
+                            </select>
+
+                            <button class="btn bp" id="btnAddDh">
+                                + Tạo đơn hàng
+                            </button>
+
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã ĐH</th>
+                                        <th>Khách hàng</th>
+                                        <th>NV</th>
+                                        <th>Ngày</th>
+                                        <th>Tổng tiền</th>
+                                        <th>TT</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bDH"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== CUSTOMER ========== -->
+                <section id="p-kh" class="pg">
+
+                    <h2>Quản lý khách hàng</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/khach-hang (+ lịch sử /{id}/don-hang)
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <input id="qKH" placeholder="🔍 Tìm KH…" style="flex: 1;">
+
+                            <button class="btn bp" id="btnAddKh">
+                                + Thêm khách hàng
+                            </button>
+
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã KH</th>
+                                        <th>Họ tên</th>
+                                        <th>SĐT</th>
+                                        <th>Email</th>
+                                        <th>Địa chỉ</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bKH"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== EMPLOYEE ========== -->
+                <section id="p-nv" class="pg">
+
+                    <h2>Quản lý nhân viên (chỉ Quản lý)</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/nhan-vien
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tb">
+
+                            <input id="qNV" placeholder="🔍 Tìm NV…" style="flex: 1;">
+
+                            <button class="btn bp" id="btnAddNv">
+                                + Thêm nhân viên
+                            </button>
+
+                        </div>
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã NV</th>
+                                        <th>Họ tên</th>
+                                        <th>SĐT</th>
+                                        <th>Chức vụ</th>
+                                        <th>Tài khoản</th>
+                                        <th>TT</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bNV"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ========== ACCOUNT ========== -->
+                <section id="p-tk" class="pg">
+
+                    <h2>Quản lý tài khoản (chỉ Quản lý)</h2>
+
+                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
+                        API: /api/auth/users
+                    </p>
+
+                    <div class="card">
+
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mã NV</th>
+                                        <th>Đăng nhập</th>
+                                        <th>Họ tên</th>
+                                        <th>Vai trò</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="bTK"></tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <!-- ==================== FOOTER ==================== -->
+                <footer>
+                    frontend/ gọi API backend/ • dữ liệu ở database/ (SQL Server)
+                </footer>
+
+            </main>
+        </div>
+    </div>
+
+
+    <!-- ==================== MODAL ==================== -->
+    <div class="ov" id="ov">
+
+        <div class="md">
+
+            <h3 id="mt"></h3>
+
+            <p style="color: var(--mut); font-size: 13px; margin: 4px 0 12px;" id="ms2"></p>
+
+            <div class="fm" id="mb"></div>
+
+            <br>
+
+            <div style="text-align: right;">
+
+                <button class="btn bg" id="btnCancel">
+                    Hủy
+                </button>
+
+                <button class="btn bp" id="btnSave">
+                    Lưu
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ==================== TOAST ==================== -->
+    <div class="tst" id="tst"></div>
+
+
+    <!-- ==================== PRINT AREA ==================== -->
+    <div id="printArea" style="display: none;"></div>
+    <!-- JavaScript chính -->
+    <script type="module" src="./js/main.js"></script>
+
+</body>
+
+</html>
