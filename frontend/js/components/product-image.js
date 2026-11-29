@@ -16,7 +16,9 @@ function imageSource(value) {
     if (/^[^\/\\:?#]+\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i.test(value)) {
         return new URL(encodeURIComponent(value), imageDirectory).href;
     }
-    const bundledPath = value.match(/^(?:\.\/|\/)?(?:frontend\/)?images\/([^/].*)$/i);
+    const localPath = value.replaceAll("\\", "/");
+    if (/^products\/[^/]/i.test(localPath)) return new URL("./" + localPath, imageDirectory).href;
+    const bundledPath = localPath.match(/^(?:\.\/|\/)?(?:frontend\/)?images\/([^/].*)$/i);
     if (bundledPath) return new URL("./" + bundledPath[1], imageDirectory).href;
     if (/^(https?:\/\/|\.{1,2}\/|\/(?!\/))/i.test(value)) return value;
     return "";

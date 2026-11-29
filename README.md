@@ -9,7 +9,7 @@
 ## Chạy nhanh (3 bước)
 1. **database**: mở `database/database.sql` trong SSMS/sqlcmd và Execute → tạo DB `QuanLyCuaHangGiaDung`.
 2. **backend**: `cd backend` → đặt biến môi trường SQL Server theo mục sửa lỗi bên dưới → `mvn spring-boot:run` (API ở `http://localhost:8080`).
-3. **frontend**: mở `frontend/index.html` bằng trình duyệt (nhấp đúp, hoặc Live Server) → đăng nhập `admin / 123456`.
+3. **frontend**: mở `http://localhost:8080/` sau khi backend khởi động → đăng nhập `admin / 123456`.
 
 Token đăng nhập lưu ở `localStorage`, gửi kèm header `X-Auth-Token` cho mọi API (trừ login/register).
 
@@ -54,3 +54,10 @@ Giữ mật khẩu trong cấu hình chạy cá nhân hoặc biến môi trườ
 4. Trên điện thoại hoặc laptop cùng mạng, mở link và đăng nhập bằng tài khoản nhân viên. Nếu thiết bị không kết nối được, kiểm tra Windows Firewall trên máy chủ, cho phép cổng backend trên mạng **Private**, và kiểm tra Wi-Fi có chặn kết nối giữa thiết bị hay không.
 
 Địa chỉ LAN dùng HTTP. Dùng trong mạng nội bộ tin cậy và dùng tài khoản riêng cho từng nhân viên. Để truy cập qua Internet, dùng địa chỉ HTTPS của bản triển khai, ví dụ trên Render.
+
+
+## Ảnh sản phẩm
+
+Chép ảnh vào `frontend/images/products/`. Trong **Sản phẩm → Sửa**, điền đường dẫn như `products/noi-com.webp` vào ô ảnh và lưu. Nếu ảnh nằm trực tiếp trong `frontend/images/`, có thể nhập riêng tên tệp.
+
+Khi dùng backend để mở web, dừng ứng dụng rồi chạy `mvn -f backend/pom.xml clean spring-boot:run` từ thư mục gốc để chép lại ảnh và JavaScript vào ứng dụng. Mở `http://localhost:8080/` và nhấn **Ctrl + F5**. Để kiểm tra tài nguyên được phục vụ, mở `http://localhost:8080/app/images/products/rice-cooker.webp`. Thay cổng nếu backend dùng cổng khác.
