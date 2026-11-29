@@ -94,3 +94,12 @@ body {
 .order-form .order-line {
     margin-bottom: 8px;
 }
+
+.store-logo {
+    width: clamp(36px, 6vw, 48px);
+    height: clamp(36px, 6vw, 48px);
+    flex: none;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #fff;
+}
