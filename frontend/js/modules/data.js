@@ -179,7 +179,9 @@ export function initData(isAdmin, onError, viewer = false) {
     };
     refresh = id => reload[id]();
     if (viewer) {
-        for (const { add } of Object.values(resources)) $(add).hidden = true;
+        for (const { add } of Object.values(resources)) {
+            if (add) $(add).hidden = true;
+        }
         $("btnNhap").hidden = true;
     } else {
         bindMutations(isAdmin, refresh, onError);

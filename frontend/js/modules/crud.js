@@ -47,7 +47,7 @@ export const resources = {
             text("trangThai", "Trạng thái", 30, true, "Đang hợp tác")]
     },
     bKH: {
-        path: "khach-hang", label: "khách hàng", key: "maKH", add: "btnAddKh",
+        path: "khach-hang", label: "khách hàng", key: "maKH",
         fields: () => [text("hoTen", "Họ tên", 100, true), ...contact(true)]
     },
     bNV: {
@@ -291,7 +291,7 @@ export function rowActions(cell, id, row, reload, onError) {
 
 export function bindMutations(isAdmin, refresh, onError) {
     for (const [id, resource] of Object.entries(resources)) {
-        if (id !== "bNV" || isAdmin) {
+        if (resource.add && (id !== "bNV" || isAdmin)) {
             $(resource.add).onclick = () => edit(resource, null, () => refresh(id), onError).catch(onError);
         }
     }
