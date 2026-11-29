@@ -15,15 +15,32 @@ const sampleImages = {
 
 function imageSource(value) {
     if (/^\/product-images\/[a-f0-9-]{36}\.(jpg|png)$/.test(value)) return API + value;
-    // Product images in the frontend images directory may be saved as a filename.
-    if (/^[^\/\\:?#]+\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i.test(value)) {
-        return new URL(encodeURIComponent(value), imageDirectory).href;
+
+    if (/^(?:https?:)?\/\//i.test(value)) {
+        try {
+            const url = new URL(value, document.baseURI);
+            if (!["http:", "https:"].includes(url.protocol)) return "";
+            if (url.hostname === "github.com" && /^\/[^/]+\/[^/]+\/blob\/[^/]+\/.+/.test(url.pathname)) {
+                url.searchParams.set("raw", "true");
+            }
+            return url.href;
+        } catch {
+            return "";
+        }
     }
-    const localPath = value.replaceAll("\\", "/");
-    if (/^products\/[^/]/i.test(localPath)) return new URL("./" + localPath, imageDirectory).href;
-    const bundledPath = localPath.match(/^(?:\.\/|\/)?(?:frontend\/)?images\/([^/].*)$/i);
+
+    const path = value.replaceAll("\\", "/");
+    const bundledPath = path.match(/^(?:\.\/|\/)?(?:frontend\/|app\/)?images\/([^/].*)$/i);
     if (bundledPath) return new URL("./" + bundledPath[1], imageDirectory).href;
-    if (/^(https?:\/\/|\.{1,2}\/|\/(?!\/))/i.test(value)) return value;
+    if (/^(?:\.\/)?products\/[^/]/i.test(path)) return new URL(path, imageDirectory).href;
+
+    // A filename can contain spaces or already be URL-encoded.
+    if (/^[^/\\:?#]+\.(?:avif|gif|ico|jpe?g|png|svg|webp|bmp|apng)(?:[?#].*)?$/i.test(path)) {
+        return new URL("./" + path, imageDirectory).href;
+    }
+    if (/^(?:\.{1,2}\/|\/(?!\/))/.test(path) && !path.startsWith("//")) {
+        return new URL(path, document.baseURI).href;
+    }
     return "";
 }
 
