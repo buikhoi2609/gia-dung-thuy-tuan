@@ -62,6 +62,6 @@ Chép ảnh vào `frontend/images/products/`. Trong **Sản phẩm → Sửa**, 
 
 Khi dùng backend để mở web, dừng ứng dụng rồi chạy `mvn -f backend/pom.xml clean spring-boot:run` từ thư mục gốc để chép lại ảnh và JavaScript vào ứng dụng. Mở `http://localhost:8080/` và nhấn **Ctrl + F5**. Để kiểm tra tài nguyên được phục vụ, mở `http://localhost:8080/app/images/products/rice-cooker.webp`. Thay cổng nếu backend dùng cổng khác.
 
-Trong **Sản phẩm → Thêm/Sửa**, bạn có thể chọn tệp JPG hoặc PNG từ thiết bị (tối đa 5 MB và 16 triệu điểm ảnh). Khi lưu, backend lưu ảnh trong `uploads/product-images` và lưu đường dẫn ảnh cùng sản phẩm. Ảnh có thể được mở qua URL; không dùng tính năng này cho ảnh riêng tư.
+Trong **Sản phẩm → Thêm/Sửa**, bạn có thể chọn ảnh từ thiết bị (tệp gốc tối đa 20 MB). Trình duyệt chuyển các ảnh đọc được, chẳng hạn JPG, PNG, WebP, GIF hoặc BMP, thành ảnh JPEG tĩnh với cạnh dài tối đa 2048 pixel và nền trắng. Khi lưu, backend lưu ảnh trong `uploads/product-images` và lưu đường dẫn ảnh cùng sản phẩm. Ảnh có thể được mở qua URL; không dùng tính năng này cho ảnh riêng tư.
 
 Khi triển khai Docker, gắn ổ lưu trữ bền vững và đặt `APP_PRODUCT_IMAGES_DIRECTORY` đến thư mục trên ổ đó. Nếu dịch vụ dùng ổ tạm, ảnh tải lên có thể mất khi triển khai lại.
