@@ -3,8 +3,6 @@ package com.thuytuan.giadung.service;
 import com.thuytuan.giadung.dto.OrderRequest;
 import com.thuytuan.giadung.entity.*;
 import com.thuytuan.giadung.repository.*;
-import com.thuytuan.giadung.entity.*;
-import com.thuytuan.giadung.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +30,8 @@ public class DonHangService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaNV khong ton tai: " + req.maNV));
         if (req.items == null || req.items.isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Don hang phai co it nhat 1 san pham");
-        boolean deduct = !"Mới".equals(req.trangThai); // Mới -> chua tru kho; Xac nhan/Hoan tat -> tru
+        String status = req.trangThai == null ? "Mới" : req.trangThai;
+        boolean deduct = deductsStock(status);
         if (deduct) for (var it : req.items) {
             SanPham sp = products.findById(it.maSP)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "SP khong ton tai: " + it.maSP));
@@ -51,7 +50,7 @@ public class DonHangService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaKH khong ton tai")));
         dh.setNgayDatHang(req.ngayDatHang != null ? req.ngayDatHang : LocalDate.now());
         dh.setPhuongThucThanhToan(req.phuongThucThanhToan);
-        dh.setTrangThai(req.trangThai != null ? req.trangThai : "Mới");
+        dh.setTrangThai(status);
         dh.setDaTruKho(false);
 
         BigDecimal total = BigDecimal.ZERO;
@@ -77,12 +76,16 @@ public class DonHangService {
         return orders.save(dh);
     }
 
+    private boolean deductsStock(String status) {
+        return "Đã xác nhận".equals(status) || "Hoàn tất".equals(status);
+    }
+
     @Transactional
     public DonHang confirm(String id, String trangThaiMoi) {
         // Mới -> Đã xác nhận (tru kho) -> Hoàn tất ; huy -> hoan kho
         DonHang dh = orders.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));
-        if ("Đã xác nhận".equals(trangThaiMoi) || "Hoàn tất".equals(trangThaiMoi)) {
+        if (deductsStock(trangThaiMoi)) {
             if (!Boolean.TRUE.equals(dh.getDaTruKho())) {
                 for (ChiTietDonHang ct : dh.getChiTiet()) {
                     SanPham sp = ct.getSanPham();

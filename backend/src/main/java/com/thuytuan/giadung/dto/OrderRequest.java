@@ -10,6 +10,6 @@ public class OrderRequest {
     public String maKH;
     public LocalDate ngayDatHang = LocalDate.now();
     public String phuongThucThanhToan = "Tiền mặt";
-    public String trangThai = "Chờ xử lý";
+    public String trangThai = "Mới";
     public List<OrderItemDto> items = new ArrayList<>();
 }

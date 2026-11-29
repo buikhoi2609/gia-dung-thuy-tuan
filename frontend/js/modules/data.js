@@ -1,0 +1,118 @@
+import { api } from "../service/api.js";
+import { bars } from "../components/chart.js";
+import { fmt } from "../utils/format.js";
+import { $, V, khN, nvN } from "../utils/helpers.js";
+
+async function loadTable(id, path, columns) {
+    const rows = await api(path);
+    const body = $(id);
+    body.replaceChildren();
+    for (const row of rows) {
+        const tr = body.insertRow();
+        for (const column of columns) {
+            const value = typeof column === "function" ? column(row) : row[column];
+            tr.insertCell().textContent = value ?? "";
+        }
+    }
+}
+
+function search(path, fields) {
+    const params = new URLSearchParams();
+    for (const [name, id] of Object.entries(fields)) {
+        const value = V(id);
+        if (value) params.set(name, value);
+    }
+    return "/api/" + path + "?" + params;
+}
+
+export const loadSP = () => loadTable("bSP", search("san-pham", { q: "qSP", maDM: "fDM" }), [
+    "hinhAnh", "maSP", "tenSP", row => row.danhMuc?.tenDM, row => fmt(row.giaBan),
+    "soLuongTon", "trangThai", ""
+]);
+
+async function loadCategories() {
+    const categories = await api("/api/danh-muc");
+    const select = $("fDM");
+    const selected = select.value;
+    select.replaceChildren(new Option("— Tất cả danh mục —", ""));
+    for (const category of categories) select.add(new Option(category.tenDM, category.maDM));
+    if (categories.some(category => category.maDM === selected)) select.value = selected;
+    await Promise.all([loadDM(), loadSP()]);
+}
+
+const loadDM = () => loadTable("bDM", search("danh-muc", { q: "qDM" }), ["maDM", "tenDM", "moTa", ""]);
+const loadNCC = () => loadTable("bNCC", search("nha-cung-cap", { q: "qNCC" }), ["maNCC", "tenNCC", "soDienThoai", "email", "trangThai", ""]);
+const loadKH = () => loadTable("bKH", search("khach-hang", { q: "qKH" }), ["maKH", "hoTen", "soDienThoai", "email", "diaChi", ""]);
+const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV" }), ["maNV", "hoTen", "soDienThoai", "chucVu", "tenDangNhap", "trangThai", ""]);
+const loadTK = () => loadTable("bTK", "/api/auth/users", ["maNV", "tenDangNhap", "hoTen", "vaiTro"]);
+const loadDH = () => loadTable("bDH", search("don-hang", { q: "qDH", trangThai: "fDH" }), [
+    "maDH", khN, nvN, "ngayDatHang", row => fmt(row.tongTien), "trangThai", ""
+]);
+const loadKho = () => Promise.all([
+    loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]),
+    loadTable("bSo", "/api/kho/so", ["ngay", "tenSP", "loai", "soLuong", "ghiChu"])
+]);
+
+async function dashboard(year) {
+    const [summary, monthly, best, products] = await Promise.all([
+        api("/api/thong-ke/tong-quan"),
+        api("/api/thong-ke/doanh-thu-thang?nam=" + year),
+        api("/api/thong-ke/ban-chay?top=5"),
+        api("/api/san-pham")
+    ]);
+    $("dRev").textContent = fmt(summary.doanhThu);
+    $("dOrd").textContent = summary.tongDon;
+    $("dPro").textContent = summary.tongSanPham;
+    $("dLow").textContent = summary.sapHetHang;
+    $("y0").textContent = year;
+    bars($("c7"), monthly.map(row => row.thang), monthly.map(row => row.doanhThu));
+    $("best").replaceChildren(...best.map(row => {
+        const line = document.createElement("p");
+        line.textContent = row.tenSP + " · " + row.soLuong;
+        return line;
+    }));
+    $("lowB").replaceChildren();
+    for (const product of products.filter(row => row.soLuongTon < 15)) {
+        const tr = $("lowB").insertRow();
+        for (const value of [product.hinhAnh, product.maSP, product.tenSP,
+            product.soLuongTon, fmt(product.giaBan), ""]) {
+            tr.insertCell().textContent = value ?? "";
+        }
+    }
+}
+
+async function report() {
+    const [year, month] = V("rpM").split("-");
+    const reportYear = Number(V("rpY"));
+    if (!year || !month || !Number.isInteger(reportYear) || reportYear < 1 || reportYear > 9999) {
+        throw new Error("Hãy chọn tháng và năm báo cáo hợp lệ");
+    }
+    const [daily, monthly] = await Promise.all([
+        api("/api/thong-ke/doanh-thu-ngay?nam=" + year + "&thang=" + month),
+        api("/api/thong-ke/doanh-thu-thang?nam=" + reportYear)
+    ]);
+    $("yL").textContent = reportYear;
+    bars($("cM"), daily.map(row => row.ngay.slice(-2)), daily.map(row => row.doanhThu));
+    bars($("cY"), monthly.map(row => row.thang), monthly.map(row => row.doanhThu));
+    $("rpOut").textContent = "Doanh thu tháng " + month + "/" + year + " · " +
+        fmt(daily.reduce((total, row) => total + Number(row.doanhThu), 0));
+}
+
+export function initData(isAdmin, onError) {
+    const now = new Date();
+    const year = now.getFullYear();
+    $("rpM").value = year + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    $("rpY").value = year;
+
+    for (const [id, load] of Object.entries({
+        qSP: loadSP, fDM: loadSP, qDM: loadDM, qNCC: loadNCC, qDH: loadDH,
+        fDH: loadDH, qKH: loadKH, qNV: loadNV
+    })) {
+        $(id).addEventListener("change", () => load().catch(onError));
+    }
+    $("btnRp").onclick = () => report().catch(onError);
+
+    const requests = [loadCategories(), loadNCC(), loadKho(), loadDH(), loadKH(), dashboard(year)];
+    if (isAdmin) requests.push(loadNV(), loadTK());
+    requests.forEach(request => request.catch(onError));
+}
