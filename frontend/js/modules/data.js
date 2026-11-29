@@ -59,7 +59,7 @@ const loadKH = () => loadTable("bKH", search("khach-hang", { q: "qKH" }), ["maKH
 const loadNV = () => loadTable("bNV", search("nhan-vien", { q: "qNV" }), ["maNV", "hoTen", "soDienThoai", "chucVu", "tenDangNhap", "trangThai"]);
 const loadTK = () => loadTable("bTK", "/api/auth/users", ["maNV", "tenDangNhap", "hoTen", "vaiTro"]);
 const loadDH = () => loadTable("bDH", search("don-hang", { q: "qDH", trangThai: "fDH" }), [
-    "maDH", khN, nvN, "ngayDatHang", row => fmt(row.tongTien), "trangThai"
+    "maDH", row => row.khachHang?.maKH ?? "—", row => khN(row) || "Khách lẻ", nvN, "ngayDatHang", row => fmt(row.tongTien), "trangThai"
 ]);
 const loadKho = () => Promise.all([
     loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]),

@@ -231,14 +231,28 @@ export function bindMutations(isAdmin, refresh, onError) {
     }
     $("btnNhap").onclick = async () => {
         try {
-            const products = await api("/api/san-pham");
+            const [products, suppliers] = await Promise.all([api("/api/san-pham"), api("/api/nha-cung-cap")]);
             if (!products.length) throw new Error("Hãy thêm sản phẩm trước khi nhập kho");
             dialog("Nhập kho", "Lưu", form => {
-                input(form, select("maSP", "Sản phẩm", products.map(p => [p.maSP, p.tenSP])));
+                const product = input(form, select("maSP", "Sản phẩm", products.map(p => [p.maSP, p.tenSP])));
                 input(form, number("soLuong", "Số lượng nhập", "1", 1));
-                input(form, text("nhaCungCap", "Nhà cung cấp", 100));
-                input(form, text("ghiChu", "Ghi chú", 100));
-            }, data => send("/api/kho/nhap", "POST", data), () => refresh("bKho"), "Đã nhập kho", onError);
+                const supplier = input(form, select("nhaCungCap", "Nhà cung cấp", [
+                    ["", "Chọn nhà cung cấp"], ...suppliers.map(s => [s.maNCC, s.maNCC + " · " + s.tenNCC])
+                ], false));
+                const selectDefaultSupplier = () => {
+                    const code = products.find(p => p.maSP === product.value)?.maNCC;
+                    supplier.value = suppliers.some(s => s.maNCC === code) ? code : "";
+                };
+                product.addEventListener("change", selectDefaultSupplier);
+                selectDefaultSupplier();
+                input(form, text("ghiChu", "Ghi chú", 75));
+            }, data => {
+                const supplier = suppliers.find(s => s.maNCC === data.nhaCungCap);
+                return send("/api/kho/nhap", "POST", {
+                    ...data, nhaCungCap: supplier ? supplier.maNCC + " · " + supplier.tenNCC : null,
+                    ghiChu: data.ghiChu || null
+                });
+            }, () => refresh("bKho"), "Đã nhập kho", onError);
         } catch (error) {
             onError(error);
         }

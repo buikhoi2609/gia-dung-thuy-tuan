@@ -171,10 +171,6 @@
                     🧾 Đơn hàng
                 </div>
 
-                <div class="ni" data-pg="kh">
-                    🧍 Khách hàng
-                </div>
-
 
                 <h4>Hệ thống</h4>
 
@@ -516,17 +512,18 @@
                 <!-- ========== ORDER ========== -->
                 <section id="p-dh" class="pg">
 
-                    <h2>Quản lý đơn hàng</h2>
+                    <h2>Quản lý đơn hàng và khách hàng</h2>
 
                     <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/don-hang — Mới → Xác nhận (trừ kho) → Hoàn tất • Hủy hoàn kho
+                        Xác nhận đơn để trừ tồn kho. Hủy đơn đã trừ kho sẽ hoàn lại số lượng.
                     </p>
 
                     <div class="card">
+                        <h3>Đơn hàng</h3>
 
                         <div class="tb">
 
-                            <input id="qDH" placeholder="🔍 Tìm mã ĐH / tên KH…" style="flex: 1; min-width: 200px;">
+                            <input id="qDH" placeholder="🔍 Tìm mã đơn, mã hoặc tên khách hàng…" style="flex: 1; min-width: 200px;">
 
                             <select id="fDH">
                                 <option value="">Mọi trạng thái</option>
@@ -547,6 +544,7 @@
                                 <thead>
                                     <tr>
                                         <th>Mã ĐH</th>
+                                        <th>Mã KH</th>
                                         <th>Khách hàng</th>
                                         <th>NV</th>
                                         <th>Ngày</th>
@@ -561,19 +559,9 @@
                         </div>
 
                     </div>
-                </section>
-
-
-                <!-- ========== CUSTOMER ========== -->
-                <section id="p-kh" class="pg">
-
-                    <h2>Quản lý khách hàng</h2>
-
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/khach-hang (+ lịch sử /{id}/don-hang)
-                    </p>
 
                     <div class="card">
+                        <h3>Khách hàng</h3>
 
                         <div class="tb">
 

@@ -24,7 +24,8 @@ public class DonHangController {
         if (q != null && !q.isBlank()) {
             String s = q.toLowerCase();
             list = list.stream().filter(o -> o.getMaDH().toLowerCase().contains(s)
-                || (o.getKhachHang() != null && o.getKhachHang().getHoTen().toLowerCase().contains(s))
+                || (o.getKhachHang() != null && (o.getKhachHang().getHoTen().toLowerCase().contains(s)
+                    || o.getKhachHang().getMaKH().toLowerCase().contains(s)))
                 || (o.getNhanVien() != null && o.getNhanVien().getMaNV().toLowerCase().contains(s))).toList();
         }
         if (trangThai != null && !trangThai.isBlank())
