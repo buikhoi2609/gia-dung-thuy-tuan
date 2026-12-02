@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { visibleProduct, visibleStockRow } from "../js/utils/product-visibility.js";
+import { visibleProduct, visibleStockRow, isDeletedProductStatus } from "../js/utils/product-visibility.js";
 
 test("removed demo products are not displayed even when the API still returns them", () => {
     const products = [
@@ -33,4 +33,23 @@ test("other retired products are hidden, but unrelated products remain available
     assert.equal(visibleProduct({maSP:"AB12", trangThai:"Đang kinh doanh"}), true);
     assert.equal(visibleStockRow({maSP:"AB12", trangThai:"Đã xóa"}), false);
     assert.equal(visibleStockRow({maSP:"AB12"}), true);
+});
+
+test("removed status handles trailing whitespace, BOM and decomposed Vietnamese accents", () => {
+    assert.equal(isDeletedProductStatus("Đã xóa "), true);
+    assert.equal(isDeletedProductStatus(" Đã xóa\uFEFF"), true);
+    assert.equal(isDeletedProductStatus("Đa\u0303 xo\u0301a"), true);
+    assert.equal(visibleProduct({ maSP: "FD02", trangThai: "Đã xóa  " }), false);
+    assert.equal(visibleProduct({ maSP: "SP369", trangThai: "Đã xóa" }), false);
+    assert.equal(visibleStockRow({ maSP: "SP369", trangThai: "Đã xóa" }), false);
+});
+
+test("current browser entrypoint refreshes the data module and its visibility dependency", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
+    const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
+    const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+    assert.match(html, /js\/main\.js\?v=20261202-delete-fix/);
+    assert.match(main, /modules\/data\.js\?v=20261202-delete-fix/);
+    assert.match(data, /product-visibility\.js\?v=20261202-delete-fix/);
 });
