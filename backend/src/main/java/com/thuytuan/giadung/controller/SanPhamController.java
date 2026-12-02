@@ -2,6 +2,7 @@ package com.thuytuan.giadung.controller;
 
 import com.thuytuan.giadung.entity.DanhMuc;
 import com.thuytuan.giadung.entity.SanPham;
+import com.thuytuan.giadung.util.ProductStatus;
 import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
@@ -34,7 +35,7 @@ public class SanPhamController {
                              @RequestParam(required = false) String maDM,
                              @RequestParam(required = false) String trangThai) {
         List<SanPham> list = prods.findAll().stream()
-                .filter(p -> !"Đã xóa".equals(p.getTrangThai())).toList();
+                .filter(p -> !ProductStatus.isDeleted(p.getTrangThai())).toList();
         if (q != null && !q.isBlank()) {
             String s = q.toLowerCase();
             list = list.stream().filter(p -> p.getMaSP().toLowerCase().contains(s)
