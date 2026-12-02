@@ -12,7 +12,7 @@ import { initAuth } from "./modules/auth.js";
 import { initModal } from "./components/modal.js";
 import { toast } from "./components/toast.js";
 
-import { initData } from "./modules/data.js";
+import { initData } from "./modules/data.js?v=20261202-delete-fix";
 
 // Khởi tạo giao diện đăng nhập
 async function initApp() {
