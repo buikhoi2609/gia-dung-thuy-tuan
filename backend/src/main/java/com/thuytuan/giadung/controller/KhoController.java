@@ -82,6 +82,44 @@ public class KhoController {
         return Map.of("maSP", product.getMaSP(), "tonMoi", product.getSoLuongTon());
     }
 
+    public static class DieuChinhTonDto {
+        public String maSP;
+        public Integer tonCu;
+        public Integer tonMoi;
+        public String ghiChu;
+    }
+
+    @PostMapping("/dieu-chinh")
+    @Transactional
+    public Map<String, Object> dieuChinhTon(@RequestBody DieuChinhTonDto dto) {
+        if (dto == null || dto.maSP == null || dto.maSP.isBlank()
+                || dto.tonCu == null || dto.tonMoi == null || dto.tonMoi < 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu điều chỉnh tồn kho không hợp lệ");
+        if (dto.ghiChu != null && dto.ghiChu.length() > 220)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ghi chú tối đa 220 ký tự");
+        SanPham product = prods.findById(dto.maSP)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm"));
+        if ("Đã xóa".equals(product.getTrangThai()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sản phẩm đã xóa không thể điều chỉnh tồn kho");
+        int oldStock = product.getSoLuongTon();
+        if (oldStock != dto.tonCu)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tồn kho đã thay đổi, hãy tải lại trước khi sửa");
+        long delta = (long) dto.tonMoi - oldStock;
+        if (delta == 0)
+            return Map.of("maSP", product.getMaSP(), "tonMoi", oldStock);
+        product.setSoLuongTon(dto.tonMoi);
+        prods.save(product);
+        KhoSo record = new KhoSo();
+        record.setSanPham(product);
+        record.setNgay(LocalDate.now());
+        record.setLoai(delta > 0 ? "nhap" : "xuat");
+        record.setSoLuong((int) Math.abs(delta));
+        record.setGhiChu("Điều chỉnh tồn kho từ " + oldStock + " thành " + dto.tonMoi
+            + (dto.ghiChu == null || dto.ghiChu.isBlank() ? "" : " — " + dto.ghiChu.trim()));
+        ledger.save(record);
+        return Map.of("maSP", product.getMaSP(), "tonMoi", dto.tonMoi);
+    }
+
     public static class SuaPhieuDto {
         public String maSP;
         public String loai;
