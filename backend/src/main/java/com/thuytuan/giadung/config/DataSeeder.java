@@ -56,10 +56,12 @@ public class DataSeeder {
                 sups.save(mkncc("NCC03","NPP Kangaroo Miền Bắc","0987654321","pp@kangaroo.vn","Cầu Giấy, Hà Nội"));
             }
             if (prods.count() == 0) {
-                DanhMuc d1 = cats.findById("DM01").orElseThrow();
-                DanhMuc d2 = cats.findById("DM02").orElseThrow();
-                DanhMuc d3 = cats.findById("DM03").orElseThrow();
-                DanhMuc d4 = cats.findById("DM04").orElseThrow();
+                DanhMuc d1 = cats.findById("DM01").orElse(null);
+                DanhMuc d2 = cats.findById("DM02").orElse(null);
+                DanhMuc d3 = cats.findById("DM03").orElse(null);
+                DanhMuc d4 = cats.findById("DM04").orElse(null);
+                // Existing stores can use their own categories. Only seed the complete demo catalog.
+                if (d1 == null || d2 == null || d3 == null || d4 == null) return;
                 NhaCungCap sunhouse = sups.findById("NCC01").orElse(null);
                 NhaCungCap senko = sups.findById("NCC02").orElse(null);
                 NhaCungCap kangaroo = sups.findById("NCC03").orElse(null);
