@@ -6,6 +6,8 @@ import com.thuytuan.giadung.repository.KhachHangRepository;
 import jakarta.validation.Valid;
 import org.springframework.transaction.annotation.Transactional;
 import com.thuytuan.giadung.service.CodeRenameService;
+import com.thuytuan.giadung.service.CustomerCodeService;
+import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,7 +19,11 @@ public class KhachHangController {
     private final KhachHangRepository khs;
     private final DonHangRepository orders;
     private final CodeRenameService renamer;
-    public KhachHangController(KhachHangRepository k, DonHangRepository o, CodeRenameService renamer) { this.khs = k; this.orders = o; this.renamer = renamer; }
+    private final CustomerCodeService customerCodes;
+    public KhachHangController(KhachHangRepository k, DonHangRepository o, CodeRenameService renamer,
+                               CustomerCodeService customerCodes) {
+        this.khs = k; this.orders = o; this.renamer = renamer; this.customerCodes = customerCodes;
+    }
 
     @GetMapping
     public List<KhachHang> all(@RequestParam(required = false) String q) {
@@ -48,11 +54,27 @@ public class KhachHangController {
         return out;
     }
 
+    public static class CustomerCreateRequest {
+        @NotBlank @Size(max = 100)
+        public String hoTen;
+        @NotBlank @Size(max = 20)
+        public String soDienThoai;
+        @Email @Size(max = 100)
+        public String email;
+        @Size(max = 255)
+        public String diaChi;
+    }
+
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
-    public KhachHang create(@Valid @RequestBody KhachHang k) {
-        if (khs.existsById(k.getMaKH()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ma KH da ton tai");
-        return khs.save(k);
+    @Transactional
+    public KhachHang create(@Valid @RequestBody CustomerCreateRequest dto) {
+        KhachHang customer = new KhachHang();
+        customer.setMaKH(customerCodes.nextCode());
+        customer.setHoTen(dto.hoTen.trim());
+        customer.setSoDienThoai(dto.soDienThoai.trim());
+        customer.setEmail(dto.email);
+        customer.setDiaChi(dto.diaChi);
+        return khs.save(customer);
     }
 
     @PutMapping("/{id}")
