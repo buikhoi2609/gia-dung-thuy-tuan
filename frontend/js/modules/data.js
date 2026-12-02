@@ -1,10 +1,11 @@
 import { productImage } from "../components/product-image.js";
-import { bindMutations, resources, rowActions, editWarehouseEntry, deleteWarehouseEntry } from "./crud.js";
+import { bindMutations, resources, rowActions, editWarehouseEntry, deleteWarehouseEntry, editInventoryStock } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
 import { $, V, nvN, supplierCode } from "../utils/helpers.js";
 import { visibleProduct, visibleStockRow } from "../utils/product-visibility.js";
+import { inventoryTypeLabel } from "../utils/inventory-labels.js";
 
 let refresh;
 let handleError;
@@ -131,10 +132,17 @@ async function loadKho() {
         }
         const actions = tr.insertCell();
         if (!readOnly) {
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "btn bg sm";
+            edit.textContent = "Sửa";
+            edit.onclick = () => editInventoryStock(product, () => refresh("bKho"), handleError);
+            actions.append(edit);
             const del = document.createElement("button");
             del.type = "button";
             del.className = "btn bg sm";
             del.textContent = "Xóa";
+            del.style.marginLeft = "6px";
             del.onclick = () => deleteWarehouseEntry(product, "product", () => refresh("bKho"), handleError);
             actions.append(del);
         }
@@ -144,7 +152,7 @@ async function loadKho() {
     body.replaceChildren();
     for (const entry of entries) {
         const tr = body.insertRow();
-        for (const value of [entry.ngay, entry.tenSP, entry.loai, entry.soLuong, entry.ghiChu]) {
+        for (const value of [entry.ngay, entry.tenSP, inventoryTypeLabel(entry.loai), entry.soLuong, entry.ghiChu]) {
             tr.insertCell().textContent = value ?? "";
         }
         const actions = tr.insertCell();
