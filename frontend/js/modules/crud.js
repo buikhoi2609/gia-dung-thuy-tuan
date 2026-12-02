@@ -365,7 +365,7 @@ export function rowActions(cell, id, row, reload, onError) {
     button(cell, "Xóa", () => dialog("Xóa " + resource.label, "Xóa", form => {
         const note = document.createElement("p");
         note.textContent = id === "bDH"
-            ? "Xóa đơn hàng " + row.maDH + " khỏi giao diện và SQL Server? "
+            ? "Xóa đơn hàng " + row.maDH + " khỏi giao diện và SQL Server? Thông tin khách hàng sẽ biến mất khỏi dòng đơn hàng này nhưng vẫn được giữ trong database để sử dụng lại. "
                 + (row.trangThai === "Hoàn tất"
                     ? "Doanh thu đã hoàn tất sẽ được giữ lại trong báo cáo; số lượng hàng đã bán không được hoàn kho."
                     : "Nếu đơn đã trừ kho nhưng chưa hoàn tất, hàng sẽ được hoàn lại; đơn chưa hoàn tất không được tính doanh thu.")
@@ -378,7 +378,9 @@ export function rowActions(cell, id, row, reload, onError) {
         if (id === "bSP") markProductDeleted(row.maSP);
         return result;
     }, reload,
-    id === "bSP" ? productDeletionMessage : "Đã xóa " + resource.label, onError), onError);
+    id === "bSP" ? productDeletionMessage : id === "bDH"
+        ? "Đã xóa đơn hàng; thông tin khách hàng vẫn được lưu trong SQL Server"
+        : "Đã xóa " + resource.label, onError), onError);
 }
 
 export function bindMutations(isAdmin, refresh, onError) {
