@@ -55,6 +55,9 @@ public class DataSeeder {
                 sups.save(mkncc("NCC02","Cty TNHH Senko Việt Nam","02839781234","sales@senko.com.vn","KCN Tân Tạo, TP.HCM"));
                 sups.save(mkncc("NCC03","NPP Kangaroo Miền Bắc","0987654321","pp@kangaroo.vn","Cầu Giấy, Hà Nội"));
             }
+            // Retire only these exact demo catalog items. Keep historic orders and stock records.
+            archiveDemoProduct(prods, "SP001", "Nồi cơm điện Sharp 1.8L");
+            archiveDemoProduct(prods, "SP003", "Quạt đứng Senko 65W");
             if (prods.count() == 0) {
                 DanhMuc d1 = cats.findById("DM01").orElse(null);
                 DanhMuc d2 = cats.findById("DM02").orElse(null);
@@ -65,8 +68,6 @@ public class DataSeeder {
                 NhaCungCap sunhouse = sups.findById("NCC01").orElse(null);
                 NhaCungCap senko = sups.findById("NCC02").orElse(null);
                 NhaCungCap kangaroo = sups.findById("NCC03").orElse(null);
-                prods.save(mksp("SP001","Nồi cơm điện Sharp 1.8L",d1,"Cái",650000,890000,25,"🍚", null));
-                prods.save(mksp("SP003","Quạt đứng Senko 65W",d2,"Cái",420000,590000,40,"🌀", senko));
                 prods.save(mksp("SP005","Máy xay sinh tố Philips",d1,"Cái",780000,1090000,18,"🥤", null));
                 prods.save(mksp("SP006","Bếp từ đơn Kangaroo",d1,"Cái",590000,850000,30,"🔥", kangaroo));
                 prods.save(mksp("SP007","Ấm siêu tốc Sunhouse 1.8L",d1,"Cái",250000,390000,50,"🫖", sunhouse));
@@ -74,6 +75,14 @@ public class DataSeeder {
                 prods.save(mksp("SP010","Bộ nồi inox 5 đáy Sunhouse",d4,"Bộ",890000,1290000,14,"🍲", sunhouse));
             }
         };
+    }
+    private void archiveDemoProduct(SanPhamRepository products, String id, String expectedName) {
+        products.findById(id).ifPresent(product -> {
+            if (expectedName.equals(product.getTenSP()) && !"Đã xóa".equals(product.getTrangThai())) {
+                product.setTrangThai("Đã xóa");
+                products.save(product);
+            }
+        });
     }
     private NhanVien mknv(String id, String ten, String sdt, String mail, String dc, String cv, String user){
         NhanVien n = new NhanVien();
