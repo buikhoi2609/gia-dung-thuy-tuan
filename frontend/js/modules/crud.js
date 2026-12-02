@@ -418,3 +418,18 @@ export function editWarehouseEntry(row, reload, onError) {
     }, data => send("/api/kho/so/" + encodeURIComponent(row.id), "PUT", data),
     reload, "Đã cập nhật phiếu kho", onError);
 }
+
+export function deleteWarehouseEntry(row, kind, reload, onError) {
+    const isProduct = kind === "product";
+    const item = isProduct ? row.maSP + " · " + row.tenSP : row.tenSP + " (" + row.ngay + ")";
+    dialog(isProduct ? "Xóa khỏi tồn kho" : "Xóa phiếu nhập / xuất kho", "Xóa", form => {
+        const notice = document.createElement("p");
+        notice.textContent = isProduct
+            ? "Ẩn sản phẩm " + item + " khỏi danh sách và tồn kho? Đơn hàng và lịch sử nhập xuất cũ vẫn được lưu."
+            : "Xóa phiếu " + item + "? Số lượng tồn kho sẽ được tính lại; thao tác không thực hiện nếu làm tồn kho âm.";
+        form.append(notice);
+    }, () => api(isProduct
+        ? "/api/san-pham/" + encodeURIComponent(row.maSP)
+        : "/api/kho/so/" + encodeURIComponent(row.id), { method: "DELETE" }),
+    reload, isProduct ? "Đã ẩn sản phẩm khỏi kho" : "Đã xóa phiếu kho", onError);
+}
