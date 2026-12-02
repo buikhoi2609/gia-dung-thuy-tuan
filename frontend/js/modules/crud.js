@@ -155,8 +155,14 @@ function dialog(title, saveLabel, build, save, reload, message, onError) {
             for (const [control, disabled] of values) control.disabled = disabled;
         }
         closeModal();
-        toast(message);
-        await reload().catch(onError);
+        try {
+            await reload();
+            toast(message);
+        } catch (error) {
+            // Database action already succeeded, but never claim that the
+            // displayed tables are current if refreshing them failed.
+            onError(error);
+        }
     };
     saveButton.onclick = () => form.requestSubmit();
 }
