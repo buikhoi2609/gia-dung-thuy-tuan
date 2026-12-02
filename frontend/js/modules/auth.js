@@ -34,13 +34,15 @@ export function initAuth() {
         showReg(false);
     };
 
-    $("btnLogin").onclick = async (event) => {
+    $("fL").onsubmit = async (event) => {
         event.preventDefault();
 
         const url = $("apiUrl").value.trim().replace(/\/$/, "");
-        if (!hosted) setAPI(url);
-
         try {
+            if (!hosted) {
+                if (!url) throw new Error("Hãy nhập địa chỉ backend, ví dụ http://localhost:8080");
+                setAPI(url);
+            }
             const user = await api("/api/auth/login", {
                 method: "POST",
                 body: JSON.stringify({
@@ -49,6 +51,9 @@ export function initAuth() {
                 })
             });
 
+            if (!user?.token) {
+                throw new Error("Máy chủ chưa trả về phiên đăng nhập. Hãy kiểm tra địa chỉ backend.");
+            }
             setUser(user);
 
             document.dispatchEvent(
@@ -57,7 +62,9 @@ export function initAuth() {
 
         } catch (error) {
             console.error(error);
-            $("ae").textContent = "❌ " + error.message;
+            $("ae").textContent = error instanceof TypeError
+                ? "Không kết nối được với backend. Kiểm tra Spring Boot đang chạy và địa chỉ API."
+                : "❌ " + error.message;
         }
     };
 

@@ -65,7 +65,7 @@
             <br>
 
             <!-- Form đăng nhập -->
-            <div id="fL">
+            <form id="fL" method="post">
 
                 <div id="apiSettings">
                     <label for="apiUrl">Địa chỉ backend (API)</label>
@@ -73,15 +73,15 @@
                     <br><br>
                 </div>
 
-                <label>Tên đăng nhập</label>
-                <input id="l_u" style="width: 100%;" autocomplete="username">
+                <label for="l_u">Tên đăng nhập</label>
+                <input id="l_u" style="width: 100%;" autocomplete="username" required>
                 <br><br>
 
-                <label>Mật khẩu</label>
-                <input id="l_p" type="password" style="width: 100%;" autocomplete="current-password">
+                <label for="l_p">Mật khẩu</label>
+                <input id="l_p" type="password" style="width: 100%;" autocomplete="current-password" required>
                 <br><br>
 
-                <button class="btn bp" style="width: 100%;" id="btnLogin">
+                <button type="submit" class="btn bp" style="width: 100%;" id="btnLogin">
                     Đăng nhập
                 </button>
 
@@ -89,7 +89,7 @@
                     Chưa có TK?
                     <a href="#" id="goReg">Đăng ký</a>
                 </p>
-            </div>
+            </form>
 
 
             <!-- Form đăng ký -->
@@ -120,7 +120,7 @@
 
             <div class="cfg" id="backendHint">
                 💡 Backend mặc định:
-                Bật backend trước rồi mới đăng nhập.
+                Bật Spring Boot rồi <a href="http://localhost:8080/">mở trang đăng nhập trên máy chạy backend</a>.
             </div>
 
         </div>
