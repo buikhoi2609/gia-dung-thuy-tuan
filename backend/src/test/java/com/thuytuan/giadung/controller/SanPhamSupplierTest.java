@@ -7,6 +7,7 @@ import com.thuytuan.giadung.entity.SanPham;
 import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
+import com.thuytuan.giadung.service.CodeRenameService;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockMakers;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,7 +23,9 @@ class SanPhamSupplierTest {
         var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var categories = mock(DanhMucRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var suppliers = mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY));
-        var controller = new SanPhamController(products, categories, suppliers);
+        var renamer = mock(CodeRenameService.class);
+        when(renamer.renameProduct("SP01", "SP01")).thenReturn("SP01");
+        var controller = new SanPhamController(products, categories, suppliers, renamer);
 
         var supplier = new NhaCungCap();
         supplier.setMaNCC("NCC01");
@@ -34,6 +37,7 @@ class SanPhamSupplierTest {
         when(suppliers.findById("NCC01")).thenReturn(Optional.of(supplier));
 
         var request = new SanPhamController.SanPhamDto();
+        request.maSP = "SP01";
         request.maDM = "DM01";
         request.tenSP = "Sản phẩm thử";
         request.maNCC = " NCC01 ";
