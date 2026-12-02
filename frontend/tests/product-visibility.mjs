@@ -59,9 +59,9 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261203-sql-delete/);
-    assert.match(main, /modules\/data\.js\?v=20261203-sql-delete/);
-    assert.match(data, /product-visibility\.js\?v=20261203-sql-delete/);
+    assert.match(html, /js\/main\.js\?v=20261203-order-revenue/);
+    assert.match(main, /modules\/data\.js\?v=20261203-order-revenue/);
+    assert.match(data, /product-visibility\.js\?v=20261203-order-revenue/);
 });
 
 test("a successfully deleted product is immediately hidden from products and inventory", () => {
@@ -79,8 +79,8 @@ test("delete flow and inventory edit use shared module and combined backend endp
     const { readFile } = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
-    assert.match(crud, /product-visibility\.js\?v=20261203-sql-delete/);
-    assert.match(data, /product-visibility\.js\?v=20261203-sql-delete/);
+    assert.match(crud, /product-visibility\.js\?v=20261203-order-revenue/);
+    assert.match(data, /product-visibility\.js\?v=20261203-order-revenue/);
     assert.match(crud, /markProductDeleted\(row\.maSP\)/);
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
@@ -101,4 +101,11 @@ test("delete response shows real SQL result and refreshes before feedback", asyn
     assert.match(crud, /result\?\.mode === "deleted"/);
     assert.match(crud, /await reload\(\);\s*toast\(typeof message === "function" \? message\(saveResult\) : message\)/);
     assert.match(crud, /return result;/);
+});
+
+test("order deletion warns about archived revenue and prevents early product deletion", async () => {
+    const {readFile} = await import("node:fs/promises");
+    const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
+    assert.match(crud, /Doanh thu đã hoàn tất sẽ được giữ lại/);
+    assert.match(crud, /Sản phẩm thuộc đơn chưa hoàn tất sẽ không được xóa/);
 });
