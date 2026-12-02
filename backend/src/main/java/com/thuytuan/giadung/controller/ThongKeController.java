@@ -1,6 +1,7 @@
 package com.thuytuan.giadung.controller;
 
 import com.thuytuan.giadung.entity.*;
+import com.thuytuan.giadung.util.ProductStatus;
 import com.thuytuan.giadung.repository.*;
 import com.thuytuan.giadung.entity.ChiTietDonHang;
 import com.thuytuan.giadung.entity.DonHang;
@@ -27,7 +28,7 @@ public class ThongKeController {
         BigDecimal rev = all.stream().filter(this::done).map(DonHang::getTongTien)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         var visibleProducts = prods.findAll().stream()
-            .filter(p -> !"Đã xóa".equals(p.getTrangThai())).toList();
+            .filter(p -> ProductStatus.isVisible(p.getMaSP(), p.getTrangThai())).toList();
         long low = visibleProducts.stream().filter(p -> p.getSoLuongTon() < 15).count();
         return Map.of("tongDon", all.size(),
             "donHoanTat", all.stream().filter(this::done).count(),
