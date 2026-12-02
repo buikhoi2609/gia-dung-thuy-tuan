@@ -46,9 +46,15 @@ public class DonHangService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "SP khong ton tai: " + it.maSP));
             if (!productIds.add(sp.getMaSP()))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mỗi sản phẩm chỉ được xuất hiện một lần: " + sp.getMaSP());
-            if (deduct && sp.getSoLuongTon() < it.soLuong)
+            // Validate available stock for every new order, including status "Mới".
+            // Reserving a new order without enough stock is not allowed.
+            if (sp.getSoLuongTon() == null || sp.getSoLuongTon() < 1)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Khong du ton " + sp.getMaSP() + " (con " + sp.getSoLuongTon() + ")");
+                    "Sản phẩm " + sp.getMaSP() + " đã hết hàng (tồn kho = 0), không thể tạo đơn hàng");
+            if (sp.getSoLuongTon() < it.soLuong)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Không đủ tồn kho " + sp.getMaSP() + " (còn " + sp.getSoLuongTon()
+                        + ", yêu cầu " + it.soLuong + ")");
             quantities.put(sp, it.soLuong);
         }
         DonHang dh = new DonHang();
