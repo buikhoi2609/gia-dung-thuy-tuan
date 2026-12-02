@@ -59,9 +59,9 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261203-order-stock-check/);
-    assert.match(main, /modules\/data\.js\?v=20261203-order-stock-check/);
-    assert.match(data, /product-visibility\.js\?v=20261203-order-stock-check/);
+    assert.match(html, /js\/main\.js\?v=20261203-no-customer-delete/);
+    assert.match(main, /modules\/data\.js\?v=20261203-no-customer-delete/);
+    assert.match(data, /product-visibility\.js\?v=20261203-no-customer-delete/);
 });
 
 test("a successfully deleted product is immediately hidden from products and inventory", () => {
@@ -79,8 +79,8 @@ test("delete flow and inventory edit use shared module and combined backend endp
     const { readFile } = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
-    assert.match(crud, /product-visibility\.js\?v=20261203-order-stock-check/);
-    assert.match(data, /product-visibility\.js\?v=20261203-order-stock-check/);
+    assert.match(crud, /product-visibility\.js\?v=20261203-no-customer-delete/);
+    assert.match(data, /product-visibility\.js\?v=20261203-no-customer-delete/);
     assert.match(crud, /markProductDeleted\(row\.maSP\)/);
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
@@ -116,4 +116,13 @@ test("create-order form offers only in-stock products and limits ordered quantit
     assert.match(crud, /availableProducts = products\.filter\(p => Number\(p\.soLuongTon\) >= 1\)/);
     assert.match(crud, /quantity\.max = selected \? String\(selected\.soLuongTon\) : "1"/);
     assert.match(crud, /item\.soLuong > Number\(selected\.soLuongTon\)/);
+});
+
+test("customer row actions have no delete button but keep edit", async () => {
+    const {readFile} = await import("node:fs/promises");
+    const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
+    const actions = crud.slice(crud.indexOf("export function rowActions("), crud.indexOf("export function bindMutations("));
+    assert.match(actions, /button\(cell, id === "bDH" \? "Đổi trạng thái" : "Sửa"/);
+    assert.match(actions, /if \(id === "bKH"\) return;/);
+    assert.ok(actions.indexOf('if (id === "bKH") return;') < actions.indexOf('button(cell, "Xóa"'));
 });
