@@ -131,4 +131,61 @@ class CodeRenameServiceTest {
         verify(jdbc).update(eq("UPDATE [dbo].[san_pham] SET [ma_dm] = ? WHERE [ma_dm] = ?"),
             eq("DM99"), eq("DM01"));
     }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deletingProductReleasesCodeAndKeepsOrderAndWarehouseHistory() {
+        JdbcTemplate jdbc = sql();
+        when(jdbc.queryForList(anyString())).thenReturn(metadata(true));
+        when(jdbc.update(eq("UPDATE [dbo].[san_pham] SET [trang_thai] = ? WHERE [ma_sp] = ? AND [trang_thai] <> ?"),
+            eq("Đã xóa"), eq("sp1"), eq("Đã xóa"))).thenReturn(1);
+        when(jdbc.query(eq("SELECT [trang_thai] FROM [dbo].[san_pham] WHERE [ma_sp] = ?"),
+            any(RowMapper.class), eq("sp1"))).thenReturn(List.of("Đã xóa"));
+        when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM [dbo].[san_pham]"),
+            eq(Integer.class), anyString())).thenReturn(0);
+        when(jdbc.update(startsWith("INSERT INTO [dbo].[san_pham]"),
+            any(Object[].class))).thenReturn(1);
+
+        new CodeRenameService(jdbc).archiveAndReleaseProductCode("sp1");
+        var inOrder = inOrder(jdbc);
+        inOrder.verify(jdbc).update(eq("UPDATE [dbo].[san_pham] SET [trang_thai] = ? WHERE [ma_sp] = ? AND [trang_thai] <> ?"),
+            eq("Đã xóa"), eq("sp1"), eq("Đã xóa"));
+        inOrder.verify(jdbc).update(startsWith("INSERT INTO [dbo].[san_pham]"),
+            matches("DEL[A-F0-9]{16}"), eq("sp1"));
+        inOrder.verify(jdbc).update(eq("UPDATE [dbo].[chi_tiet_don_hang] SET [ma_sp] = ? WHERE [ma_sp] = ?"),
+            matches("DEL[A-F0-9]{16}"), eq("sp1"));
+        inOrder.verify(jdbc).update(eq("UPDATE [dbo].[kho_so] SET [ma_sp] = ? WHERE [ma_sp] = ?"),
+            matches("DEL[A-F0-9]{16}"), eq("sp1"));
+        inOrder.verify(jdbc).update(eq("DELETE FROM [dbo].[san_pham] WHERE [ma_sp] = ?"), eq("sp1"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void oldSoftDeletedProductsCanBeReleasedByDeleteAgain() {
+        JdbcTemplate jdbc = sql();
+        when(jdbc.queryForList(anyString())).thenReturn(metadata(true));
+        when(jdbc.update(startsWith("UPDATE [dbo].[san_pham] SET [trang_thai]"),
+            any(Object[].class))).thenReturn(0);
+        when(jdbc.query(eq("SELECT [trang_thai] FROM [dbo].[san_pham] WHERE [ma_sp] = ?"),
+            any(RowMapper.class), eq("sp1"))).thenReturn(List.of("Đã xóa"));
+        when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM [dbo].[san_pham]"),
+            eq(Integer.class), anyString())).thenReturn(0);
+        when(jdbc.update(startsWith("INSERT INTO [dbo].[san_pham]"),
+            any(Object[].class))).thenReturn(1);
+        new CodeRenameService(jdbc).archiveAndReleaseProductCode("sp1");
+        verify(jdbc).update(eq("DELETE FROM [dbo].[san_pham] WHERE [ma_sp] = ?"), eq("sp1"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void missingProductDeletionIsReportedInsteadOfClaimingSuccess() {
+        JdbcTemplate jdbc = sql();
+        when(jdbc.queryForList(anyString())).thenReturn(metadata(true));
+        when(jdbc.query(eq("SELECT [trang_thai] FROM [dbo].[san_pham] WHERE [ma_sp] = ?"),
+            any(RowMapper.class), eq("unknown"))).thenReturn(List.of());
+        var error = assertThrows(ResponseStatusException.class,
+            () -> new CodeRenameService(jdbc).archiveAndReleaseProductCode("unknown"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+        verify(jdbc, never()).update(startsWith("INSERT INTO [dbo].[san_pham]"), any(Object[].class));
+    }
+
 }
