@@ -269,7 +269,7 @@ async function addOrder(reload, onError) {
             const row = customers.find(c => c.maKH === customer.value);
             const creating = customer.value === newCustomerOption;
             details.hidden = !row && !creating;
-            code.value = row?.maKH ?? "Tự động khi lưu";
+            code.value = row?.maKH ?? "KH + 6 số (tự động khi lưu)";
             legend.textContent = creating ? "Thông tin khách hàng mới" : "Thông tin khách hàng sẽ được cập nhật khi lưu đơn";
             for (const control of controls) {
                 control.disabled = !row && !creating;
