@@ -4,6 +4,7 @@ import com.thuytuan.giadung.entity.*;
 import com.thuytuan.giadung.repository.*;
 import com.thuytuan.giadung.entity.KhoSo;
 import com.thuytuan.giadung.entity.SanPham;
+import com.thuytuan.giadung.util.ProductStatus;
 import com.thuytuan.giadung.repository.KhoSoRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,7 @@ public class KhoController {
         // theo doi ton kho + muc canh bao
         List<Map<String,Object>> out = new ArrayList<>();
         for (SanPham p : prods.findAll()) {
-            if ("Đã xóa".equals(p.getTrangThai())) continue;
+            if (ProductStatus.isDeleted(p.getTrangThai())) continue;
             String muc = p.getSoLuongTon() == 0 ? "Hết hàng" : p.getSoLuongTon() < 15 ? "Sắp hết" : "Ổn định";
             out.add(Map.of("maSP", p.getMaSP(), "tenSP", p.getTenSP(), "ton", p.getSoLuongTon(),
                 "donVi", p.getDonViTinh() == null ? "" : p.getDonViTinh(), "muc", muc));
@@ -99,7 +100,7 @@ public class KhoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ghi chú tối đa 220 ký tự");
         SanPham product = prods.findById(dto.maSP)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm"));
-        if ("Đã xóa".equals(product.getTrangThai()))
+        if (ProductStatus.isDeleted(product.getTrangThai()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sản phẩm đã xóa không thể điều chỉnh tồn kho");
         int oldStock = product.getSoLuongTon();
         if (oldStock != dto.tonCu)
@@ -184,7 +185,7 @@ public class KhoController {
         // so nhap - xuat kho
         List<Map<String,Object>> out = new ArrayList<>();
         for (KhoSo k : ledger.findAllByOrderByIdDesc()) {
-            if ("Đã xóa".equals(k.getSanPham().getTrangThai())) continue;
+            if (ProductStatus.isDeleted(k.getSanPham().getTrangThai())) continue;
             out.add(Map.of("id", k.getId(), "maSP", k.getSanPham().getMaSP(),
                 "tenSP", k.getSanPham().getTenSP(), "ngay", String.valueOf(k.getNgay()),
                 "loai", k.getLoai(), "soLuong", k.getSoLuong(),
