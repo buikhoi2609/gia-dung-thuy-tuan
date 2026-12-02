@@ -20,10 +20,11 @@ public class DonHangService {
     private final TaiKhoanRepository users;
     private final KhachHangRepository khs;
     private final KhoSoRepository ledger;
+    private final DoanhThuLuuTruRepository savedRevenue;
 
     public DonHangService(DonHangRepository o, SanPhamRepository p, TaiKhoanRepository u,
-                          KhachHangRepository k, KhoSoRepository l) {
-        this.orders = o; this.products = p; this.users = u; this.khs = k; this.ledger = l;
+                          KhachHangRepository k, KhoSoRepository l, DoanhThuLuuTruRepository savedRevenue) {
+        this.orders = o; this.products = p; this.users = u; this.khs = k; this.ledger = l; this.savedRevenue = savedRevenue;
     }
 
     @Transactional
@@ -168,8 +169,17 @@ public class DonHangService {
     public void delete(String id) {
         DonHang dh = orders.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));
+        // Completed sales are real revenue: take an independent snapshot before
+        // deleting the order and its line items, in the same SQL transaction.
+        if ("Hoàn tất".equals(dh.getTrangThai())) {
+            savedRevenue.saveAndFlush(new DoanhThuLuuTru(
+                dh.getMaDH(), dh.getNgayDatHang(), dh.getTongTien()));
+        }
+        // Deleting an unfinished sale reverses reserved/deducted stock.
+        // Deleting a completed sale must NOT put sold goods back into stock.
         if (Boolean.TRUE.equals(dh.getDaTruKho())
-                && !"Đã hủy".equals(dh.getTrangThai())) {
+                && !"Đã hủy".equals(dh.getTrangThai())
+                && !"Hoàn tất".equals(dh.getTrangThai())) {
             for (ChiTietDonHang ct : dh.getChiTiet()) {
                 SanPham sp = ct.getSanPham();
                 sp.setSoLuongTon(sp.getSoLuongTon() + ct.getSoLuong());
