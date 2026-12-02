@@ -6,6 +6,8 @@ import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
 import jakarta.validation.Valid;
+import org.springframework.transaction.annotation.Transactional;
+import com.thuytuan.giadung.service.CodeRenameService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,11 +20,13 @@ public class SanPhamController {
     private final SanPhamRepository prods;
     private final DanhMucRepository cats;
     private final NhaCungCapRepository suppliers;
+    private final CodeRenameService renamer;
 
-    public SanPhamController(SanPhamRepository prods, DanhMucRepository cats, NhaCungCapRepository suppliers) {
+    public SanPhamController(SanPhamRepository prods, DanhMucRepository cats, NhaCungCapRepository suppliers, CodeRenameService renamer) {
         this.prods = prods;
         this.cats = cats;
         this.suppliers = suppliers;
+        this.renamer = renamer;
     }
 
     @GetMapping
@@ -50,6 +54,7 @@ public class SanPhamController {
     public SanPham create(@Valid @RequestBody SanPhamDto dto) { return save(null, dto); }
 
     @PutMapping("/{id}")
+    @Transactional
     public SanPham update(@PathVariable String id, @Valid @RequestBody SanPhamDto dto) { return save(id, dto); }
 
     private SanPham save(String id, SanPhamDto dto) {
@@ -61,7 +66,7 @@ public class SanPhamController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ma SP da ton tai");
             p = new SanPham(); p.setMaSP(dto.maSP);
         } else {
-            p = one(id);
+            p = one(renamer.renameProduct(id, dto.maSP));
         }
         // Older clients omit maNCC. An empty string explicitly clears the supplier.
         if (dto.maNCC != null) {
