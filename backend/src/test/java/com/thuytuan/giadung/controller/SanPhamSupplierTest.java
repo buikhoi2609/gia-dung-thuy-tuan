@@ -23,7 +23,7 @@ class SanPhamSupplierTest {
         var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var categories = mock(DanhMucRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var suppliers = mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY));
-        var renamer = mock(CodeRenameService.class);
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
         when(renamer.renameProduct("SP01", "SP01")).thenReturn("SP01");
         var controller = new SanPhamController(products, categories, suppliers, renamer);
 
