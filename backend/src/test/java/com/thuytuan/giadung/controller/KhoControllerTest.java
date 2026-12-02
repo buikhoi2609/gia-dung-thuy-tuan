@@ -97,4 +97,60 @@ class KhoControllerTest {
         verify(ledger, times(1)).delete(record);
     }
 
+    @Test
+    void stockAdjustmentIncreasesStockAndWritesImportEntry() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var controller = new KhoController(products, ledger);
+        var product = new SanPham();
+        product.setMaSP("FD02");
+        product.setSoLuongTon(5);
+        when(products.findById("FD02")).thenReturn(Optional.of(product));
+
+        var request = new KhoController.DieuChinhTonDto();
+        request.maSP = "FD02"; request.tonCu = 5; request.tonMoi = 9;
+        request.ghiChu = "Kiểm kê bổ sung";
+        assertEquals(9, controller.dieuChinhTon(request).get("tonMoi"));
+        assertEquals(9, product.getSoLuongTon());
+        verify(ledger).save(argThat(k -> "nhap".equals(k.getLoai())
+            && k.getSoLuong() == 4 && k.getGhiChu().contains("Kiểm kê bổ sung")));
+    }
+
+    @Test
+    void stockAdjustmentDecreasesStockAndWritesExportEntry() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var controller = new KhoController(products, ledger);
+        var product = new SanPham();
+        product.setMaSP("FD02");
+        product.setSoLuongTon(5);
+        when(products.findById("FD02")).thenReturn(Optional.of(product));
+
+        var request = new KhoController.DieuChinhTonDto();
+        request.maSP = "FD02"; request.tonCu = 5; request.tonMoi = 2;
+        assertEquals(2, controller.dieuChinhTon(request).get("tonMoi"));
+        verify(ledger).save(argThat(k -> "xuat".equals(k.getLoai()) && k.getSoLuong() == 3));
+    }
+
+    @Test
+    void invalidOrOutdatedAdjustmentCannotWriteStock() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var controller = new KhoController(products, ledger);
+        var product = new SanPham();
+        product.setMaSP("FD02");
+        product.setSoLuongTon(5);
+        when(products.findById("FD02")).thenReturn(Optional.of(product));
+
+        var request = new KhoController.DieuChinhTonDto();
+        request.maSP = "FD02"; request.tonCu = 5; request.tonMoi = -1;
+        assertThrows(ResponseStatusException.class, () -> controller.dieuChinhTon(request));
+        request.tonMoi = 4; request.tonCu = 6;
+        assertThrows(ResponseStatusException.class, () -> controller.dieuChinhTon(request));
+        request.tonCu = 5; request.tonMoi = 5;
+        assertEquals(5, controller.dieuChinhTon(request).get("tonMoi"));
+        verify(ledger, never()).save(any(KhoSo.class));
+        assertEquals(5, product.getSoLuongTon());
+    }
+
 }
