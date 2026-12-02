@@ -161,7 +161,7 @@
                 </div>
 
                 <div class="ni" data-pg="kho">
-                    📦 Tồn kho & nhập hàng
+                    📦 Tồn kho & nhập xuất
                 </div>
 
 
@@ -267,9 +267,7 @@
 
                     <h2>Thống kê & báo cáo</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/thong-ke/*
-                    </p>
+                    
 
                     <div class="card">
 
@@ -323,9 +321,7 @@
 
                     <h2>Quản lý sản phẩm</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/san-pham
-                    </p>
+                    
 
                     <div class="card">
 
@@ -373,9 +369,7 @@
 
                     <h2>Quản lý danh mục</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/danh-muc
-                    </p>
+                    
 
                     <div class="card">
 
@@ -413,9 +407,7 @@
 
                     <h2>Quản lý nhà cung cấp</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/nha-cung-cap
-                    </p>
+                    
 
                     <div class="card">
 
@@ -453,11 +445,9 @@
                 <!-- ========== INVENTORY ========== -->
                 <section id="p-kho" class="pg">
 
-                    <h2>Tồn kho & nhập hàng</h2>
+                    <h2>Tồn kho & nhập xuất</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/kho/ton-kho • /nhap • /so
-                    </p>
+                    
 
                     <div class="card">
 
@@ -465,6 +455,7 @@
                             <button class="btn bgr" id="btnNhap">
                                 📥 Nhập hàng vào kho
                             </button>
+                            <button class="btn bgr" id="btnXuat">📤 Xuất hàng khỏi kho</button>
                         </div>
 
                         <div class="tw">
@@ -498,6 +489,7 @@
                                         <th>Loại</th>
                                         <th>SL</th>
                                         <th>Ghi chú</th>
+                                        <th>Thao tác</th>
                                     </tr>
                                 </thead>
 
@@ -620,9 +612,7 @@
 
                     <h2>Quản lý tài khoản (chỉ Quản lý)</h2>
 
-                    <p style="color: var(--mut); font-size: 13px; margin: 4px 0 14px;">
-                        API: /api/auth/users
-                    </p>
+                    
 
                     <div class="card">
 
@@ -646,9 +636,7 @@
 
 
                 <!-- ==================== FOOTER ==================== -->
-                <footer>
-                    frontend/ gọi API backend/ • dữ liệu ở database/ (SQL Server)
-                </footer>
+                
 
             </main>
         </div>
