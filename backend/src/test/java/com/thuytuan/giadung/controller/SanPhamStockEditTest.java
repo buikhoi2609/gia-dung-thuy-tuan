@@ -148,8 +148,9 @@ class SanPhamStockEditTest {
         var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
-        controller(products, ledger, renamer).delete("sp1");
-        verify(renamer).archiveAndReleaseProductCode("sp1");
+        when(renamer.deleteProductInDatabase("sp1")).thenReturn("deleted");
+        assertEquals("deleted", controller(products, ledger, renamer).delete("sp1").get("mode"));
+        verify(renamer).deleteProductInDatabase("sp1");
         verify(products, never()).save(any(SanPham.class));
     }
 
