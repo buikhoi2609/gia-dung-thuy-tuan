@@ -59,9 +59,9 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261203-delete-order-only/);
-    assert.match(main, /modules\/data\.js\?v=20261203-delete-order-only/);
-    assert.match(data, /product-visibility\.js\?v=20261203-delete-order-only/);
+    assert.match(html, /js\/main\.js\?v=20261203-order-stock-check/);
+    assert.match(main, /modules\/data\.js\?v=20261203-order-stock-check/);
+    assert.match(data, /product-visibility\.js\?v=20261203-order-stock-check/);
 });
 
 test("a successfully deleted product is immediately hidden from products and inventory", () => {
@@ -79,8 +79,8 @@ test("delete flow and inventory edit use shared module and combined backend endp
     const { readFile } = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
-    assert.match(crud, /product-visibility\.js\?v=20261203-delete-order-only/);
-    assert.match(data, /product-visibility\.js\?v=20261203-delete-order-only/);
+    assert.match(crud, /product-visibility\.js\?v=20261203-order-stock-check/);
+    assert.match(data, /product-visibility\.js\?v=20261203-order-stock-check/);
     assert.match(crud, /markProductDeleted\(row\.maSP\)/);
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
@@ -108,4 +108,12 @@ test("order deletion warns about archived revenue and prevents early product del
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     assert.match(crud, /Doanh thu đã hoàn tất sẽ được giữ lại/);
     assert.match(crud, /Sản phẩm thuộc đơn chưa hoàn tất sẽ không được xóa/);
+});
+
+test("create-order form offers only in-stock products and limits ordered quantity", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
+    assert.match(crud, /availableProducts = products\.filter\(p => Number\(p\.soLuongTon\) >= 1\)/);
+    assert.match(crud, /quantity\.max = selected \? String\(selected\.soLuongTon\) : "1"/);
+    assert.match(crud, /item\.soLuong > Number\(selected\.soLuongTon\)/);
 });
