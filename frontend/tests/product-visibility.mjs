@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { visibleProduct, visibleStockRow, isDeletedProductStatus } from "../js/utils/product-visibility.js";
+import { visibleProduct, visibleStockRow, isDeletedProductStatus, markProductDeleted, clearProductDeleted } from "../js/utils/product-visibility.js";
 
 test("removed demo products are not displayed even when the API still returns them", () => {
     const products = [
@@ -49,7 +49,29 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261202-delete-fix/);
-    assert.match(main, /modules\/data\.js\?v=20261202-delete-fix/);
-    assert.match(data, /product-visibility\.js\?v=20261202-delete-fix/);
+    assert.match(html, /js\/main\.js\?v=20261203-inventory-code/);
+    assert.match(main, /modules\/data\.js\?v=20261203-inventory-code/);
+    assert.match(data, /product-visibility\.js\?v=20261203-inventory-code/);
+});
+
+test("a successfully deleted product is immediately hidden from products and inventory", () => {
+    const code = "FD02";
+    const row = {maSP:code, trangThai:"Đang kinh doanh"};
+    assert.equal(visibleProduct(row), true);
+    markProductDeleted(code);
+    assert.equal(visibleProduct(row), false);
+    assert.equal(visibleStockRow({maSP:code, ton:5}), false);
+    clearProductDeleted(code);
+    assert.equal(visibleProduct(row), true);
+});
+
+test("delete flow and inventory edit use shared module and combined backend endpoint", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
+    const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
+    assert.match(crud, /product-visibility\.js\?v=20261203-inventory-code/);
+    assert.match(data, /product-visibility\.js\?v=20261203-inventory-code/);
+    assert.match(crud, /markProductDeleted\(row\.maSP\)/);
+    assert.match(crud, /maMoi/);
+    assert.match(crud, /\/ton-kho", "PATCH"/);
 });
