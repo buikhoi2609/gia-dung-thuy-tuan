@@ -405,6 +405,23 @@ export function bindMutations(isAdmin, refresh, onError) {
     };
 }
 
+export function editInventoryStock(row, reload, onError) {
+    dialog("Sửa số lượng tồn kho: " + row.tenSP, "Lưu", form => {
+        input(form, { ...text("maSP", "Mã sản phẩm", 20), readOnly: true }, row.maSP);
+        input(form, number("tonMoi", "Số lượng tồn mới", "1", 0), row.ton);
+        input(form, text("ghiChu", "Lý do điều chỉnh", 180));
+    }, data => {
+        if (!Number.isSafeInteger(data.tonMoi) || data.tonMoi < 0)
+            throw new Error("Số lượng tồn phải là số nguyên không âm");
+        return send("/api/kho/dieu-chinh", "POST", {
+            maSP: row.maSP,
+            tonCu: row.ton,
+            tonMoi: data.tonMoi,
+            ghiChu: data.ghiChu || ""
+        });
+    }, reload, "Đã cập nhật tồn kho", onError);
+}
+
 export function editWarehouseEntry(row, reload, onError) {
     if (row.loai === "ban") {
         onError(new Error("Phiếu bán hàng được quản lý qua trạng thái đơn hàng, không sửa trực tiếp tại sổ kho"));
