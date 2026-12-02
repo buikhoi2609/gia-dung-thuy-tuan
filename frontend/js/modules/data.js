@@ -1,3 +1,4 @@
+import { rowsForOrders } from "../utils/order-rows.js?v=20261203-delete-order-only";
 import { productImage } from "../components/product-image.js";
 import { bindMutations, resources, rowActions, editWarehouseEntry, deleteWarehouseEntry, editInventoryStock } from "./crud.js?v=20261203-order-revenue";
 import { api } from "../service/api.js";
@@ -67,28 +68,22 @@ async function loadDH() {
     const [orders, customers] = await Promise.all([api("/api/don-hang"), api("/api/khach-hang")]);
     if (request !== orderTableRequest) return;
 
-    const byId = new Map(customers.map(customer => [customer.maKH, customer]));
-    const withOrders = new Set(orders.map(order => order.khachHang?.maKH));
-    const rows = orders.map(order => ({
-        order,
-        customer: byId.get(order.khachHang?.maKH) ?? order.khachHang
-    }));
-    for (const customer of customers) {
-        if (!withOrders.has(customer.maKH)) rows.push({ customer });
-    }
+    // The table lists actual orders only. Customer records remain in SQL Server,
+    // but must not reappear here as a phantom "Chưa có đơn" row after deletion.
+    const rows = rowsForOrders(orders, customers);
 
     const query = V("qDH").toLocaleLowerCase("vi");
     const status = V("fDH");
     const body = $("bDH");
     body.replaceChildren();
     for (const { order, customer } of rows) {
-        if (status && order?.trangThai !== status) continue;
+        if (status && order.trangThai !== status) continue;
         const name = customer?.hoTen ?? "Khách lẻ";
         if (query && ![order?.maDH, customer?.maKH, name, customer?.soDienThoai, order && nvN(order)]
             .some(value => value?.toLocaleLowerCase("vi").includes(query))) continue;
 
         const row = body.insertRow();
-        row.insertCell().textContent = order?.maDH ?? "Chưa có đơn";
+        row.insertCell().textContent = order.maDH;
         const photos = row.insertCell();
         const items = order?.chiTiet?.filter(item => item.sanPham) ?? [];
         if (items.length) {
@@ -116,7 +111,7 @@ async function loadDH() {
         const orderActions = row.insertCell();
         const customerActions = row.insertCell();
         if (readOnly) continue;
-        if (order) rowActions(orderActions, "bDH", order, () => refresh("bDH"), handleError);
+        rowActions(orderActions, "bDH", order, () => refresh("bDH"), handleError);
         if (customer) rowActions(customerActions, "bKH", customer, () => refresh("bKH"), handleError);
     }
 }
