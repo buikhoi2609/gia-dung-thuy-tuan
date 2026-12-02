@@ -75,3 +75,12 @@ test("delete flow and inventory edit use shared module and combined backend endp
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
 });
+
+test("delete success toast waits for product, inventory and dashboard refresh", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
+    const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
+    assert.match(crud, /await reload\(\);\s*toast\(message\)/);
+    assert.match(data, /bSP:\s*\(\)\s*=>\s*Promise\.all\(\[loadSP\(\), loadKho\(\), dashboard\(year\)\]\)/);
+    assert.match(data, /bKho:\s*\(\)\s*=>\s*Promise\.all\(\[loadKho\(\), loadSP\(\), dashboard\(year\)\]\)/);
+});
