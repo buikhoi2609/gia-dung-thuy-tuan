@@ -143,10 +143,9 @@ public class SanPhamController {
     @DeleteMapping("/{id}")
     @Transactional
     public void delete(@PathVariable String id) {
-        SanPham product = one(id);
-        // Soft deletion preserves historical orders, inventory records and foreign keys.
-        product.setTrangThai("Đã xóa");
-        prods.save(product);
+        // Archive the removed product with a private key so its public code can
+        // be used again; order details and stock history remain referenced.
+        renamer.archiveAndReleaseProductCode(id);
     }
 
     // DTO nhan maDM dang String thay vi object DanhMuc
