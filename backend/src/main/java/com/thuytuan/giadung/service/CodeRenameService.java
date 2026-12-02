@@ -97,6 +97,38 @@ public class CodeRenameService {
     }
 
     /**
+     * Delete the product from the active catalogue and release its public code
+     * immediately. Preserve order details and warehouse history by moving
+     * their foreign keys to a deleted archival record in one transaction.
+     *
+     * Use JDBC consistently instead of mixing JPA changes with an immediate
+     * JDBC primary-key rename (which could otherwise flush a stale entity).
+     */
+    @Transactional
+    public void archiveAndReleaseProductCode(String code) {
+        if (code == null || code.isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm không hợp lệ");
+        SqlTable product = resolve("SanPham");
+        String table = product.tableSql();
+        String key = product.column("MaSP");
+        String status = product.column("TrangThai");
+        int updated = jdbc.update("UPDATE " + table + " SET " + status
+                + " = ? WHERE " + key + " = ? AND " + status + " <> ?",
+            "Đã xóa", code, "Đã xóa");
+        if (updated == 0) {
+            // Already deleted product codes may still be present from older versions.
+            var found = jdbc.query("SELECT " + status + " FROM " + table
+                    + " WHERE " + key + " = ?",
+                (rs, rowNumber) -> rs.getString(1), code);
+            if (found.isEmpty())
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm: " + code);
+            if (!ProductStatus.isDeleted(found.get(0)))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể xóa sản phẩm: " + code);
+        }
+        freeDeletedProductCode(code);
+    }
+
+    /**
      * Keep the old deleted product and its order/stock references under a
      * private archive ID so the original code can be reused safely.
      * The caller's transaction includes the new product INSERT.
