@@ -108,24 +108,32 @@ public class CodeRenameService {
     public void archiveAndReleaseProductCode(String code) {
         if (code == null || code.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm không hợp lệ");
+
         SqlTable product = resolve("SanPham");
         String table = product.tableSql();
         String key = product.column("MaSP");
         String status = product.column("TrangThai");
-        int updated = jdbc.update("UPDATE " + table + " SET " + status
-                + " = ? WHERE " + key + " = ? AND " + status + " <> ?",
-            "Đã xóa", code, "Đã xóa");
-        if (updated == 0) {
-            // Already deleted product codes may still be present from older versions.
-            var found = jdbc.query("SELECT " + status + " FROM " + table
-                    + " WHERE " + key + " = ?",
-                (rs, rowNumber) -> rs.getString(1), code);
-            if (found.isEmpty())
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm: " + code);
-            if (!ProductStatus.isDeleted(found.get(0)))
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể xóa sản phẩm: " + code);
-        }
-        freeDeletedProductCode(code);
+
+        // The DELETE action must work for both active products and products
+        // already soft-deleted by earlier versions. Do not run the duplicate
+        // active-code validation intended for CREATE: it wrongly rejected DELETE.
+        int affected = jdbc.update("UPDATE " + table + " SET " + status
+            + " = ? WHERE " + key + " = ?", "Đã xóa", code);
+        if (affected == 0)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Không tìm thấy sản phẩm: " + code);
+
+        String archiveId;
+        do {
+            archiveId = "DEL" + UUID.randomUUID().toString().replace("-", "")
+                .substring(0, 16).toUpperCase(Locale.ROOT);
+        } while (jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + table + " WHERE " + key + " = ?",
+            Integer.class, archiveId) > 0);
+
+        // Rename the already-deleted row and re-point order and stock history.
+        // This operation is part of the same transaction as the status update.
+        renameProduct(code, archiveId);
     }
 
     /**
