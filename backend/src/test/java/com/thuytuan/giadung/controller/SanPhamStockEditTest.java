@@ -1,0 +1,107 @@
+package com.thuytuan.giadung.controller;
+
+import com.thuytuan.giadung.entity.KhoSo;
+import com.thuytuan.giadung.entity.SanPham;
+import com.thuytuan.giadung.repository.DanhMucRepository;
+import com.thuytuan.giadung.repository.NhaCungCapRepository;
+import com.thuytuan.giadung.repository.SanPhamRepository;
+import com.thuytuan.giadung.repository.KhoSoRepository;
+import com.thuytuan.giadung.service.CodeRenameService;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockMakers;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
+import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class SanPhamStockEditTest {
+    private static SanPhamController controller(SanPhamRepository p, KhoSoRepository l, CodeRenameService renamer) {
+        return new SanPhamController(p,
+            mock(DanhMucRepository.class, withSettings().mockMaker(MockMakers.PROXY)),
+            mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY)),
+            renamer, l);
+    }
+
+    @Test
+    void changingStockAndCodeUpdatesHistoryAndKeepsStockAudit() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var old = new SanPham(); old.setMaSP("FD02"); old.setSoLuongTon(5);
+        var changed = new SanPham(); changed.setMaSP("FD99"); changed.setSoLuongTon(5);
+        when(products.findById("FD02")).thenReturn(Optional.of(old));
+        when(products.findById("FD99")).thenReturn(Optional.of(changed));
+        when(renamer.renameProduct("FD02", "FD99")).thenReturn("FD99");
+
+        var dto = new SanPhamController.StockEditDto();
+        dto.maMoi = " FD99 "; dto.tonCu = 5; dto.tonMoi = 8; dto.ghiChu = "Kiểm kê";
+        var result = controller(products, ledger, renamer).updateStockAndCode("FD02", dto);
+        assertEquals("FD99", result.get("maSP"));
+        assertEquals(8, result.get("tonMoi"));
+        assertEquals(8, changed.getSoLuongTon());
+        verify(renamer).renameProduct("FD02", "FD99");
+        verify(ledger).save(argThat(record ->
+            "FD99".equals(record.getSanPham().getMaSP())
+            && "nhap".equals(record.getLoai())
+            && record.getSoLuong() == 3
+            && record.getGhiChu().contains("Kiểm kê")));
+    }
+
+    @Test
+    void renameOnlyDoesNotCreateFalseStockMovement() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var old = new SanPham(); old.setMaSP("SP369"); old.setSoLuongTon(12);
+        var changed = new SanPham(); changed.setMaSP("SP999"); changed.setSoLuongTon(12);
+        when(products.findById("SP369")).thenReturn(Optional.of(old));
+        when(products.findById("SP999")).thenReturn(Optional.of(changed));
+        when(renamer.renameProduct("SP369", "SP999")).thenReturn("SP999");
+
+        var dto = new SanPhamController.StockEditDto();
+        dto.maMoi = "SP999"; dto.tonCu = 12; dto.tonMoi = 12;
+        assertEquals("SP999", controller(products, ledger, renamer)
+            .updateStockAndCode("SP369", dto).get("maSP"));
+        verify(ledger, never()).save(any(KhoSo.class));
+        verify(products, never()).save(any(SanPham.class));
+    }
+
+    @Test
+    void rejectedStockOrDuplicateCodeDoesNotCreateLedgerEntry() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var product = new SanPham(); product.setMaSP("FD02"); product.setSoLuongTon(5);
+        when(products.findById("FD02")).thenReturn(Optional.of(product));
+        var dto = new SanPhamController.StockEditDto();
+        dto.maMoi = "FD03"; dto.tonCu = 6; dto.tonMoi = 4;
+        assertThrows(ResponseStatusException.class,
+            () -> controller(products, ledger, renamer).updateStockAndCode("FD02", dto));
+        verifyNoInteractions(renamer);
+
+        dto.tonCu = 5;
+        when(renamer.renameProduct("FD02", "FD03")).thenThrow(
+            new ResponseStatusException(HttpStatus.CONFLICT, "Mã mới đã tồn tại"));
+        assertEquals(HttpStatus.CONFLICT,
+            assertThrows(ResponseStatusException.class,
+                () -> controller(products, ledger, renamer).updateStockAndCode("FD02", dto)).getStatusCode());
+        verify(ledger, never()).save(any(KhoSo.class));
+    }
+
+    @Test
+    void deletedProductsDisappearFromListAndCanStillBeRetrievedForHistory() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var first = new SanPham(); first.setMaSP("FD02"); first.setTrangThai("Đã xóa");
+        var second = new SanPham(); second.setMaSP("SP369"); second.setTrangThai(" Đã xóa  ");
+        var visible = new SanPham(); visible.setMaSP("SP900"); visible.setTrangThai("Đang kinh doanh");
+        when(products.findAll()).thenReturn(List.of(first, second, visible));
+        when(products.findById("FD02")).thenReturn(Optional.of(first));
+        var api = controller(products, ledger, renamer);
+        assertEquals(List.of(visible), api.all(null, null, null));
+        assertEquals(first, api.one("FD02"));
+    }
+}
