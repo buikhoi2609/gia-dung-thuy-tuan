@@ -364,7 +364,14 @@ export function rowActions(cell, id, row, reload, onError) {
     cell.append(" ");
     button(cell, "Xóa", () => dialog("Xóa " + resource.label, "Xóa", form => {
         const note = document.createElement("p");
-        note.textContent = "Bạn có chắc muốn xóa " + row[resource.key] + "?";
+        note.textContent = id === "bDH"
+            ? "Xóa đơn hàng " + row.maDH + " khỏi giao diện và SQL Server? "
+                + (row.trangThai === "Hoàn tất"
+                    ? "Doanh thu đã hoàn tất sẽ được giữ lại trong báo cáo; số lượng hàng đã bán không được hoàn kho."
+                    : "Nếu đơn đã trừ kho nhưng chưa hoàn tất, hàng sẽ được hoàn lại; đơn chưa hoàn tất không được tính doanh thu.")
+            : id === "bSP"
+                ? "Xóa sản phẩm " + row.maSP + "? Sản phẩm thuộc đơn chưa hoàn tất sẽ không được xóa."
+                : "Bạn có chắc muốn xóa " + row[resource.key] + "?";
         form.append(note);
     }, async () => {
         const result = await api(detail(resource, row), { method: "DELETE" });
