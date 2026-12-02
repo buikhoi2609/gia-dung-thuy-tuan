@@ -1,6 +1,8 @@
 package com.thuytuan.giadung.service;
 
 import org.springframework.http.HttpStatus;
+import com.thuytuan.giadung.util.ProductStatus;
+import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,30 @@ public class CodeRenameService {
         return rename("DanhMuc", "MaDM", "TenDM,MoTa", oldId, newId,
             new String[][]{{"SanPham", "MaDM"}});
     }
+    /**
+     * Release a deleted product code for a new item without losing historical
+     * order lines or stock transactions. The archived item gets a distinct
+     * internal key and all its foreign keys are moved with it.
+     *
+     * Caller must be inside the same transaction as the new INSERT.
+     */
+    @Transactional
+    public void freeDeletedProductCode(String code) {
+        var statuses = jdbc.query("SELECT [TrangThai] FROM [SanPham] WHERE [MaSP] = ?",
+            (rs, rowNum) -> rs.getString(1), code);
+        if (statuses.isEmpty()) return;
+        if (!ProductStatus.isDeleted(statuses.get(0)))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã sản phẩm đang được sử dụng: " + code);
+
+        // 19 characters, below the 20-character SanPham.MaSP limit.
+        String archivedCode;
+        do {
+            archivedCode = "DEL" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+        } while (jdbc.queryForObject(
+            "SELECT COUNT(*) FROM [SanPham] WHERE [MaSP] = ?", Integer.class, archivedCode) > 0);
+        renameProduct(code, archivedCode);
+    }
+
     @Transactional
     public String renameProduct(String oldId, String newId) {
         return rename("SanPham", "MaSP",
