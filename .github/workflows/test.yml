@@ -25,3 +25,5 @@ jobs:
         run: node --test frontend/tests/product-visibility.mjs
       - name: Test inventory Vietnamese labels
         run: node --test frontend/tests/inventory-labels.mjs
+      - name: Test order rows and deleted-customer visibility
+        run: node --test frontend/tests/order-rows.mjs
