@@ -186,13 +186,8 @@ public class DonHangService {
                 products.save(sp);
             }
         }
-        KhachHang linkedCustomer = dh.getKhachHang();
+        // Delete the order and its detail rows only. Customers are independent
+        // records and remain available for future orders.
         orders.delete(dh);
-        // Flush order and its detail rows before testing customer references.
-        orders.flush();
-        if (linkedCustomer != null
-                && !orders.existsByKhachHang_MaKH(linkedCustomer.getMaKH())) {
-            khs.delete(linkedCustomer);
-        }
     }
 }
