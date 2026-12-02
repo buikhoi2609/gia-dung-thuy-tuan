@@ -21,10 +21,12 @@ public class DonHangService {
     private final KhachHangRepository khs;
     private final KhoSoRepository ledger;
     private final DoanhThuLuuTruRepository savedRevenue;
+    private final CustomerCodeService customerCodes;
 
     public DonHangService(DonHangRepository o, SanPhamRepository p, TaiKhoanRepository u,
-                          KhachHangRepository k, KhoSoRepository l, DoanhThuLuuTruRepository savedRevenue) {
-        this.orders = o; this.products = p; this.users = u; this.khs = k; this.ledger = l; this.savedRevenue = savedRevenue;
+                          KhachHangRepository k, KhoSoRepository l, DoanhThuLuuTruRepository savedRevenue,
+                          CustomerCodeService customerCodes) {
+        this.orders = o; this.products = p; this.users = u; this.khs = k; this.ledger = l; this.savedRevenue = savedRevenue; this.customerCodes = customerCodes;
     }
 
     @Transactional
@@ -71,7 +73,7 @@ public class DonHangService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần nhập họ tên và số điện thoại khách hàng");
             }
             var customer = new KhachHang();
-            customer.setMaKH("KH" + UUID.randomUUID().toString().replace("-", "").substring(0, 18));
+            customer.setMaKH(customerCodes.nextCode());
             updateCustomer(customer, details);
             dh.setKhachHang(khs.save(customer));
         } else if (req.maKH != null && !req.maKH.isBlank()) {
