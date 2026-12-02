@@ -33,7 +33,8 @@ public class SanPhamController {
     public List<SanPham> all(@RequestParam(required = false) String q,
                              @RequestParam(required = false) String maDM,
                              @RequestParam(required = false) String trangThai) {
-        List<SanPham> list = prods.findAll();
+        List<SanPham> list = prods.findAll().stream()
+                .filter(p -> !"Đã xóa".equals(p.getTrangThai())).toList();
         if (q != null && !q.isBlank()) {
             String s = q.toLowerCase();
             list = list.stream().filter(p -> p.getMaSP().toLowerCase().contains(s)
@@ -80,7 +81,13 @@ public class SanPhamController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable String id) { prods.deleteById(id); }
+    @Transactional
+    public void delete(@PathVariable String id) {
+        SanPham product = one(id);
+        // Soft deletion preserves historical orders, inventory records and foreign keys.
+        product.setTrangThai("Đã xóa");
+        prods.save(product);
+    }
 
     // DTO nhan maDM dang String thay vi object DanhMuc
     public static class SanPhamDto {
