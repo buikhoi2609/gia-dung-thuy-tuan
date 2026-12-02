@@ -60,7 +60,7 @@ class ProductDatabaseDeleteTest {
         when(db.update(eq("UPDATE [dbo].[SanPham] SET [TrangThai] = ? WHERE [MaSP] = ?"),
             eq("Đã xóa"), eq("SP1"))).thenReturn(1);
         when(db.queryForObject(startsWith("SELECT COUNT(*) FROM [dbo].[SanPham]"),
-            eq(Integer.class), argThat(v -> v instanceof String && v.startsWith("DEL")))).thenReturn(0, 1);
+            eq(Integer.class), matches("DEL[A-F0-9]{16}"))).thenReturn(0, 1);
         when(db.update(startsWith("INSERT INTO [dbo].[SanPham]"), any(Object[].class))).thenReturn(1);
 
         assertEquals("archived", new CodeRenameService(db).deleteProductInDatabase("SP1"));
