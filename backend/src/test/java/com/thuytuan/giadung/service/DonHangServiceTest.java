@@ -235,4 +235,44 @@ class DonHangServiceTest {
         verify(orders).delete(order);
     }
 
+    @Test
+    void deletingOrderKeepsCustomerEvenWhenItWasTheirOnlyOrder() {
+        var customer = new KhachHang();
+        customer.setMaKH("KH01");
+        var order = new DonHang();
+        order.setMaDH("DH400");
+        order.setKhachHang(customer);
+        order.setTrangThai("Mới");
+        order.setDaTruKho(false);
+        when(orders.findById("DH400")).thenReturn(Optional.of(order));
+
+        service.delete("DH400");
+
+        verify(orders).delete(order);
+        verify(customers, never()).delete(any(KhachHang.class));
+        verify(customers, never()).deleteById(anyString());
+        verifyNoInteractions(archivedRevenue);
+    }
+
+    @Test
+    void deletingCompletedOrderKeepsCustomerAndSalesRevenue() {
+        var customer = new KhachHang();
+        customer.setMaKH("KH02");
+        var order = new DonHang();
+        order.setMaDH("DH500");
+        order.setKhachHang(customer);
+        order.setTrangThai("Hoàn tất");
+        order.setNgayDatHang(LocalDate.of(2026, 12, 3));
+        order.setTongTien(BigDecimal.valueOf(15000));
+        order.setDaTruKho(true);
+        when(orders.findById("DH500")).thenReturn(Optional.of(order));
+
+        service.delete("DH500");
+
+        verify(orders).delete(order);
+        verify(customers, never()).delete(any(KhachHang.class));
+        verify(archivedRevenue).saveAndFlush(argThat(r ->
+            r.getMaDH().equals("DH500") && r.getTongTien().compareTo(BigDecimal.valueOf(15000)) == 0));
+    }
+
 }
