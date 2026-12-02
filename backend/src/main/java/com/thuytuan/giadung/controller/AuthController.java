@@ -49,7 +49,9 @@ public class AuthController {
 
     @PostMapping("/login")
     public Map<String,Object> login(@RequestBody LoginRequest r) {
-        TaiKhoan t = users.findByTenDangNhap(r.tenDangNhap)
+        if (r.tenDangNhap == null || r.tenDangNhap.isBlank() || r.matKhau == null || r.matKhau.isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần nhập tên đăng nhập và mật khẩu");
+        TaiKhoan t = users.findByTenDangNhap(r.tenDangNhap.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai ten dang nhap hoac mat khau"));
         if (!enc.matches(r.matKhau, t.getMatKhau()))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai ten dang nhap hoac mat khau");

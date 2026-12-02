@@ -63,13 +63,19 @@ class HostedLoginTest {
 
         mvc.perform(get("/api/san-pham")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"tenDangNhap\":\"viewer\"}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"matKhau\":\"test-password\"}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
             .content("{\"tenDangNhap\":\"viewer\",\"matKhau\":\"wrong\"}"))
             .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isForbidden());
 
         var response = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"tenDangNhap\":\"viewer\",\"matKhau\":\"test-password\"}"))
+            .content("{\"tenDangNhap\":\" viewer \",\"matKhau\":\"test-password\"}"))
             .andExpect(status().isOk()).andReturn().getResponse();
         String token = new ObjectMapper().readTree(response.getContentAsString()).get("token").asText();
 
