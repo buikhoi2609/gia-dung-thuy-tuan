@@ -376,6 +376,7 @@ export function rowActions(cell, id, row, reload, onError) {
         cell.append(" ");
     }
     button(cell, id === "bDH" ? "Đổi trạng thái" : "Sửa", () => edit(resource, row, reload, onError), onError);
+    if (id === "bKH") return; // Customer management here allows editing, not deletion.
     cell.append(" ");
     button(cell, "Xóa", () => dialog("Xóa " + resource.label, "Xóa", form => {
         const note = document.createElement("p");
