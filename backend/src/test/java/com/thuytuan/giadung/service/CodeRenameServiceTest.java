@@ -139,7 +139,7 @@ class CodeRenameServiceTest {
         when(jdbc.update(eq("UPDATE [dbo].[san_pham] SET [trang_thai] = ? WHERE [ma_sp] = ?"),
             eq("Đã xóa"), eq("FD02"))).thenReturn(1);
         when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM [dbo].[san_pham]"),
-            eq(Integer.class), anyString())).thenReturn(0, 0, 1);
+            eq(Integer.class), anyString())).thenReturn(0, 0, 0, 1);
         when(jdbc.update(startsWith("INSERT INTO [dbo].[san_pham]"), any(Object[].class)))
             .thenReturn(1);
 
@@ -165,7 +165,7 @@ class CodeRenameServiceTest {
         when(jdbc.update(eq("UPDATE [dbo].[san_pham] SET [trang_thai] = ? WHERE [ma_sp] = ?"),
             eq("Đã xóa"), eq("sp1"))).thenReturn(1);
         when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM [dbo].[san_pham]"),
-            eq(Integer.class), anyString())).thenReturn(0, 0, 1);
+            eq(Integer.class), anyString())).thenReturn(0, 0, 0, 1);
         when(jdbc.update(startsWith("INSERT INTO [dbo].[san_pham]"), any(Object[].class)))
             .thenReturn(1);
         new CodeRenameService(jdbc).archiveAndReleaseProductCode("sp1");
@@ -192,7 +192,7 @@ class CodeRenameServiceTest {
         when(jdbc.update(eq("UPDATE [dbo].[san_pham] SET [trang_thai] = ? WHERE [ma_sp] = ?"),
             eq("Đã xóa"), eq("FD02"))).thenReturn(1);
         when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM [dbo].[san_pham]"),
-            eq(Integer.class), anyString())).thenReturn(0, 1, 0);
+            eq(Integer.class), anyString())).thenReturn(0, 0, 1, 0);
         when(jdbc.update(startsWith("INSERT INTO [dbo].[san_pham]"),
             any(Object[].class))).thenReturn(1);
 
