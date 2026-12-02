@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { visibleProduct, visibleStockRow, isDeletedProductStatus, markProductDeleted, clearProductDeleted } from "../js/utils/product-visibility.js";
+import { visibleProduct, visibleStockRow, isDeletedProductStatus, markProductDeleted, clearProductDeleted, isRemovedCode } from "../js/utils/product-visibility.js";
+
+test("archive product IDs are hidden regardless of returned status", () => {
+    for (const id of ["DEL334277CA539D46B6", "DELE7740FF28A0641E1", "DELEB941AE902684ED8"]) {
+        assert.equal(isRemovedCode(id), true);
+        assert.equal(visibleProduct({maSP:id, trangThai:"Đang kinh doanh"}), false);
+        assert.equal(visibleStockRow({maSP:id, ton:12}), false);
+    }
+    assert.equal(isRemovedCode("DELIVERY1"), false);
+    assert.equal(visibleProduct({maSP:"SP900", trangThai:"Đang kinh doanh"}), true);
+});
 
 test("removed demo products are not displayed even when the API still returns them", () => {
     const products = [
@@ -49,9 +59,9 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261203-inventory-code/);
-    assert.match(main, /modules\/data\.js\?v=20261203-inventory-code/);
-    assert.match(data, /product-visibility\.js\?v=20261203-inventory-code/);
+    assert.match(html, /js\/main\.js\?v=20261203-archive-hide/);
+    assert.match(main, /modules\/data\.js\?v=20261203-archive-hide/);
+    assert.match(data, /product-visibility\.js\?v=20261203-archive-hide/);
 });
 
 test("a successfully deleted product is immediately hidden from products and inventory", () => {
@@ -69,8 +79,8 @@ test("delete flow and inventory edit use shared module and combined backend endp
     const { readFile } = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
-    assert.match(crud, /product-visibility\.js\?v=20261203-inventory-code/);
-    assert.match(data, /product-visibility\.js\?v=20261203-inventory-code/);
+    assert.match(crud, /product-visibility\.js\?v=20261203-archive-hide/);
+    assert.match(data, /product-visibility\.js\?v=20261203-archive-hide/);
     assert.match(crud, /markProductDeleted\(row\.maSP\)/);
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
