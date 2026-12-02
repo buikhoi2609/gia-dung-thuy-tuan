@@ -136,6 +136,7 @@ function dialog(title, saveLabel, build, save, reload, message, onError) {
     const cancel = $("btnCancel");
     const overlay = $("ov");
     form.onsubmit = async event => {
+        let saveResult;
         event.preventDefault();
         if (saveButton.disabled) return;
         const values = [...form.elements].map(control => [control, control.disabled]);
@@ -145,7 +146,7 @@ function dialog(title, saveLabel, build, save, reload, message, onError) {
         try {
             const data = payload(form);
             for (const [control] of values) control.disabled = true;
-            await save(data);
+            saveResult = await save(data);
         } catch (error) {
             errorLine.textContent = error.message;
             return;
@@ -157,7 +158,7 @@ function dialog(title, saveLabel, build, save, reload, message, onError) {
         closeModal();
         try {
             await reload();
-            toast(message);
+            toast(typeof message === "function" ? message(saveResult) : message);
         } catch (error) {
             // Database action already succeeded, but never claim that the
             // displayed tables are current if refreshing them failed.
@@ -348,6 +349,10 @@ async function showEmployee(resource, row) {
     $("btnSave").style.display = "none";
 }
 
+const productDeletionMessage = result => result?.mode === "deleted"
+    ? "Đã xóa sản phẩm khỏi SQL Server và giao diện"
+    : "Đã ẩn sản phẩm; dữ liệu đơn hàng và sổ kho được giữ trong SQL Server";
+
 export function rowActions(cell, id, row, reload, onError) {
     const resource = resources[id];
     if (!resource) return;
@@ -362,10 +367,11 @@ export function rowActions(cell, id, row, reload, onError) {
         note.textContent = "Bạn có chắc muốn xóa " + row[resource.key] + "?";
         form.append(note);
     }, async () => {
-        await api(detail(resource, row), { method: "DELETE" });
+        const result = await api(detail(resource, row), { method: "DELETE" });
         if (id === "bSP") markProductDeleted(row.maSP);
+        return result;
     }, reload,
-    "Đã xóa " + resource.label, onError), onError);
+    id === "bSP" ? productDeletionMessage : "Đã xóa " + resource.label, onError), onError);
 }
 
 export function bindMutations(isAdmin, refresh, onError) {
@@ -459,13 +465,14 @@ export function deleteWarehouseEntry(row, kind, reload, onError) {
     dialog(isProduct ? "Xóa khỏi tồn kho" : "Xóa phiếu nhập / xuất kho", "Xóa", form => {
         const notice = document.createElement("p");
         notice.textContent = isProduct
-            ? "Ẩn sản phẩm " + item + " khỏi danh sách và tồn kho? Đơn hàng và lịch sử nhập xuất cũ vẫn được lưu."
+            ? "Xóa sản phẩm " + item + " khỏi SQL Server? Nếu có đơn hàng hoặc phiếu kho, hệ thống sẽ lưu trữ sản phẩm để bảo vệ lịch sử."
             : "Xóa phiếu " + item + "? Số lượng tồn kho sẽ được tính lại; thao tác không thực hiện nếu làm tồn kho âm.";
         form.append(notice);
     }, async () => {
-        await api(isProduct
+        const result = await api(isProduct
             ? "/api/san-pham/" + encodeURIComponent(row.maSP)
             : "/api/kho/so/" + encodeURIComponent(row.id), { method: "DELETE" });
         if (isProduct) markProductDeleted(row.maSP);
-    }, reload, isProduct ? "Đã ẩn sản phẩm khỏi kho" : "Đã xóa phiếu kho", onError);
+        return result;
+    }, reload, isProduct ? productDeletionMessage : "Đã xóa phiếu kho", onError);
 }
