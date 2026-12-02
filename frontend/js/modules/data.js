@@ -1,5 +1,5 @@
 import { productImage } from "../components/product-image.js";
-import { bindMutations, resources, rowActions, editWarehouseEntry } from "./crud.js";
+import { bindMutations, resources, rowActions, editWarehouseEntry, deleteWarehouseEntry } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
@@ -119,7 +119,24 @@ async function loadDH() {
 }
 
 async function loadKho() {
-    await loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]);
+    const inventory = await api("/api/kho/ton-kho");
+    const inventoryBody = $("bKho");
+    inventoryBody.replaceChildren();
+    for (const product of inventory) {
+        const tr = inventoryBody.insertRow();
+        for (const value of [product.maSP, product.tenSP, product.ton, product.muc]) {
+            tr.insertCell().textContent = value ?? "";
+        }
+        const actions = tr.insertCell();
+        if (!readOnly) {
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn bg sm";
+            del.textContent = "Xóa";
+            del.onclick = () => deleteWarehouseEntry(product, "product", () => refresh("bKho"), handleError);
+            actions.append(del);
+        }
+    }
     const entries = await api("/api/kho/so");
     const body = $("bSo");
     body.replaceChildren();
@@ -136,6 +153,13 @@ async function loadKho() {
             button.textContent = "Sửa";
             button.onclick = () => editWarehouseEntry(entry, () => refresh("bKho"), handleError);
             actions.append(button);
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn bg sm";
+            del.textContent = "Xóa";
+            del.style.marginLeft = "6px";
+            del.onclick = () => deleteWarehouseEntry(entry, "ledger", () => refresh("bKho"), handleError);
+            actions.append(del);
         }
     }
 }
