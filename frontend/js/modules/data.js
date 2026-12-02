@@ -1,5 +1,5 @@
 import { productImage } from "../components/product-image.js";
-import { bindMutations, resources, rowActions } from "./crud.js";
+import { bindMutations, resources, rowActions, editWarehouseEntry } from "./crud.js";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
@@ -49,7 +49,7 @@ async function loadCategories() {
     const selected = select.value;
     select.replaceChildren(new Option("— Tất cả danh mục —", ""));
     for (const category of categories) select.add(new Option(category.tenDM, category.maDM));
-    if (categories.some(category => category.maDM === selected)) select.value = selected;
+    if (categories.some(category => String(category.maDM) === selected)) select.value = selected;
     await Promise.all([loadDM(), loadSP()]);
 }
 
@@ -118,10 +118,27 @@ async function loadDH() {
     }
 }
 
-const loadKho = () => Promise.all([
-    loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]),
-    loadTable("bSo", "/api/kho/so", ["ngay", "tenSP", "loai", "soLuong", "ghiChu"])
-]);
+async function loadKho() {
+    await loadTable("bKho", "/api/kho/ton-kho", ["maSP", "tenSP", "ton", "muc", ""]);
+    const entries = await api("/api/kho/so");
+    const body = $("bSo");
+    body.replaceChildren();
+    for (const entry of entries) {
+        const tr = body.insertRow();
+        for (const value of [entry.ngay, entry.tenSP, entry.loai, entry.soLuong, entry.ghiChu]) {
+            tr.insertCell().textContent = value ?? "";
+        }
+        const actions = tr.insertCell();
+        if (!readOnly && entry.loai !== "ban") {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn bg sm";
+            button.textContent = "Sửa";
+            button.onclick = () => editWarehouseEntry(entry, () => refresh("bKho"), handleError);
+            actions.append(button);
+        }
+    }
+}
 
 async function dashboard(year) {
     const [summary, monthly, best, products] = await Promise.all([
@@ -200,6 +217,7 @@ export function initData(isAdmin, onError, viewer = false) {
             if (add) $(add).hidden = true;
         }
         $("btnNhap").hidden = true;
+        $("btnXuat").hidden = true;
     } else {
         bindMutations(isAdmin, refresh, onError);
     }
