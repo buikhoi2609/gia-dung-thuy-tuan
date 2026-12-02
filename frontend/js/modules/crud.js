@@ -178,7 +178,7 @@ async function edit(resource, row, reload, onError) {
     let uploadedPhoto;
     let preparedPhoto;
     dialog((row ? "Sửa " : "Thêm ") + resource.label, "Lưu", form => {
-        input(form, { ...text(resource.key, "Mã", 20, true), readOnly: Boolean(row) }, row?.[resource.key]);
+        input(form, { ...text(resource.key, "Mã", 20, true), readOnly: resource === resources.bNV && Boolean(row) }, row?.[resource.key]);
         for (const field of fields) {
             const value = field.name === "maNCC" && resource === resources.bSP
                 ? supplierCode(row) : row?.[field.name];
@@ -362,6 +362,19 @@ export function bindMutations(isAdmin, refresh, onError) {
             $(resource.add).onclick = () => edit(resource, null, () => refresh(id), onError).catch(onError);
         }
     }
+
+    $("btnXuat").onclick = async () => {
+        try {
+            const products = await api("/api/san-pham");
+            if (!products.length) throw new Error("Chưa có sản phẩm để xuất kho");
+            dialog("Xuất kho", "Lưu", form => {
+                input(form, select("maSP", "Sản phẩm", products.map(p => [p.maSP, p.tenSP])));
+                input(form, number("soLuong", "Số lượng xuất", "1", 1));
+                input(form, text("ghiChu", "Ghi chú", 255));
+            }, data => send("/api/kho/xuat", "POST", data),
+            () => refresh("bKho"), "Đã xuất kho", onError);
+        } catch (error) { onError(error); }
+    };
     $("btnNhap").onclick = async () => {
         try {
             const [products, suppliers] = await Promise.all([api("/api/san-pham"), api("/api/nha-cung-cap")]);
@@ -390,4 +403,18 @@ export function bindMutations(isAdmin, refresh, onError) {
             onError(error);
         }
     };
+}
+
+export function editWarehouseEntry(row, reload, onError) {
+    if (row.loai === "ban") {
+        onError(new Error("Phiếu bán hàng được quản lý qua trạng thái đơn hàng, không sửa trực tiếp tại sổ kho"));
+        return;
+    }
+    dialog("Sửa phiếu nhập / xuất kho", "Lưu", form => {
+        input(form, { ...text("maSP", "Mã sản phẩm", 20), readOnly: true }, row.maSP);
+        input(form, select("loai", "Loại", [["nhap", "Nhập"], ["xuat", "Xuất"]]), row.loai);
+        input(form, number("soLuong", "Số lượng", "1", 1), row.soLuong);
+        input(form, text("ghiChu", "Ghi chú", 255), row.ghiChu);
+    }, data => send("/api/kho/so/" + encodeURIComponent(row.id), "PUT", data),
+    reload, "Đã cập nhật phiếu kho", onError);
 }
