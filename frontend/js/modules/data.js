@@ -4,13 +4,15 @@ import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
 import { $, V, nvN, supplierCode } from "../utils/helpers.js";
+import { visibleProduct, visibleStockRow } from "../utils/product-visibility.js";
 
 let refresh;
 let handleError;
 let readOnly;
 
 async function loadTable(id, path, columns) {
-    const rows = await api(path);
+    const received = await api(path);
+    const rows = id === "bSP" ? received.filter(visibleProduct) : received;
     const body = $(id);
     body.replaceChildren();
     for (const row of rows) {
@@ -119,7 +121,7 @@ async function loadDH() {
 }
 
 async function loadKho() {
-    const inventory = await api("/api/kho/ton-kho");
+    const inventory = (await api("/api/kho/ton-kho")).filter(visibleStockRow);
     const inventoryBody = $("bKho");
     inventoryBody.replaceChildren();
     for (const product of inventory) {
@@ -137,7 +139,7 @@ async function loadKho() {
             actions.append(del);
         }
     }
-    const entries = await api("/api/kho/so");
+    const entries = (await api("/api/kho/so")).filter(visibleStockRow);
     const body = $("bSo");
     body.replaceChildren();
     for (const entry of entries) {
@@ -183,7 +185,7 @@ async function dashboard(year) {
         return line;
     }));
     $("lowB").replaceChildren();
-    for (const product of products.filter(row => row.soLuongTon < 15)) {
+    for (const product of products.filter(row => visibleProduct(row) && row.soLuongTon < 15)) {
         const tr = $("lowB").insertRow();
         tr.insertCell().append(productImage(product));
         for (const value of [product.maSP, product.tenSP,
