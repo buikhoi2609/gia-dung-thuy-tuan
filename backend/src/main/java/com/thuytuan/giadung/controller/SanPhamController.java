@@ -144,10 +144,9 @@ public class SanPhamController {
 
     @DeleteMapping("/{id}")
     @Transactional
-    public void delete(@PathVariable String id) {
-        // Archive the removed product with a private key so its public code can
-        // be used again; order details and stock history remain referenced.
-        renamer.archiveAndReleaseProductCode(id);
+    public Map<String, String> delete(@PathVariable String id) {
+        String mode = renamer.deleteProductInDatabase(id);
+        return Map.of("maSP", id, "mode", mode);
     }
 
     // DTO nhan maDM dang String thay vi object DanhMuc
