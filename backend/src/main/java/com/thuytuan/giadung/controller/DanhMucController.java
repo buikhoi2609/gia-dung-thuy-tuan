@@ -5,6 +5,8 @@ import com.thuytuan.giadung.repository.*;
 import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
 import jakarta.validation.Valid;
+import org.springframework.transaction.annotation.Transactional;
+import com.thuytuan.giadung.service.CodeRenameService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,7 +18,8 @@ import java.util.List;
 public class DanhMucController {
     private final DanhMucRepository cats;
     private final SanPhamRepository prods;
-    public DanhMucController(DanhMucRepository c, SanPhamRepository p) { this.cats = c; this.prods = p; }
+    private final CodeRenameService renamer;
+    public DanhMucController(DanhMucRepository c, SanPhamRepository p, CodeRenameService renamer) { this.cats = c; this.prods = p; this.renamer = renamer; }
 
     @GetMapping
     public List<DanhMuc> all(@RequestParam(required = false) String q) {
@@ -43,8 +46,9 @@ public class DanhMucController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     public DanhMuc update(@PathVariable String id, @Valid @RequestBody DanhMuc c) {
-        DanhMuc old = one(id);
+        DanhMuc old = one(renamer.renameCategory(id, c.getMaDM()));
         old.setTenDM(c.getTenDM()); old.setMoTa(c.getMoTa());
         return cats.save(old);
     }
