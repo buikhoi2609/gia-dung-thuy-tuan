@@ -58,6 +58,7 @@ public class SanPhamController {
     }
 
     @PostMapping
+    @Transactional
     @ResponseStatus(HttpStatus.CREATED)
     public SanPham create(@Valid @RequestBody SanPhamDto dto) { return save(null, dto); }
 
@@ -70,8 +71,13 @@ public class SanPhamController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaDM khong ton tai: " + dto.maDM));
         SanPham p;
         if (id == null) {
-            if (prods.existsById(dto.maSP))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ma SP da ton tai");
+            if (dto.maSP == null || dto.maSP.isBlank() || dto.maSP.trim().length() > 20)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm phải có từ 1 đến 20 ký tự");
+            dto.maSP = dto.maSP.trim();
+            // Move a previously soft-deleted row to an internal archival code,
+            // retaining all historical order and warehouse references.
+            // The transaction also covers inserting the new product.
+            renamer.freeDeletedProductCode(dto.maSP);
             p = new SanPham(); p.setMaSP(dto.maSP);
         } else {
             p = one(renamer.renameProduct(id, dto.maSP));
