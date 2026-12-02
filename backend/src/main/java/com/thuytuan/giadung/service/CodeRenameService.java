@@ -97,6 +97,56 @@ public class CodeRenameService {
     }
 
     /**
+     * Physically delete unreferenced products in SQL Server. Preserve historical
+     * invoices and stock records for referenced products by archiving them.
+     * Return the actual operation for accurate UI feedback.
+     */
+    @Transactional
+    public String deleteProductInDatabase(String code) {
+        if (code == null || code.isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm không hợp lệ");
+
+        SqlTable product = resolve("SanPham");
+        String key = product.column("MaSP");
+        String table = product.tableSql();
+        Integer found = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + table + " WHERE " + key + " = ?",
+            Integer.class, code);
+        if (!Integer.valueOf(1).equals(found))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Không tìm thấy sản phẩm: " + code);
+
+        SqlTable orderLines = resolve("ChiTietDonHang");
+        SqlTable stockHistory = resolve("KhoSo");
+        Integer orderCount = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + orderLines.tableSql()
+                + " WHERE " + orderLines.column("MaSP") + " = ?",
+            Integer.class, code);
+        Integer historyCount = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + stockHistory.tableSql()
+                + " WHERE " + stockHistory.column("MaSP") + " = ?",
+            Integer.class, code);
+
+        if (Integer.valueOf(0).equals(orderCount) && Integer.valueOf(0).equals(historyCount)) {
+            int deleted = jdbc.update("DELETE FROM " + table + " WHERE " + key + " = ?", code);
+            if (deleted != 1)
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Không thể xác nhận xóa sản phẩm trong SQL Server");
+            Integer remaining = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " WHERE " + key + " = ?",
+                Integer.class, code);
+            if (!Integer.valueOf(0).equals(remaining))
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Sản phẩm vẫn còn trong SQL Server; giao dịch xóa sẽ được hoàn tác");
+            return "deleted";
+        }
+
+        // A hard delete would break foreign keys or destroy sales/stock records.
+        archiveAndReleaseProductCode(code);
+        return "archived";
+    }
+
+    /**
      * Delete the product from the active catalogue and release its public code
      * immediately. Preserve order details and warehouse history by moving
      * their foreign keys to a deleted archival record in one transaction.
