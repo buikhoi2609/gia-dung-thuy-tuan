@@ -25,6 +25,7 @@ public class KhoController {
         // theo doi ton kho + muc canh bao
         List<Map<String,Object>> out = new ArrayList<>();
         for (SanPham p : prods.findAll()) {
+            if ("Đã xóa".equals(p.getTrangThai())) continue;
             String muc = p.getSoLuongTon() == 0 ? "Hết hàng" : p.getSoLuongTon() < 15 ? "Sắp hết" : "Ổn định";
             out.add(Map.of("maSP", p.getMaSP(), "tenSP", p.getTenSP(), "ton", p.getSoLuongTon(),
                 "donVi", p.getDonViTinh() == null ? "" : p.getDonViTinh(), "muc", muc));
@@ -121,11 +122,31 @@ public class KhoController {
         return Map.of("id", id, "maSP", product.getMaSP(), "tonMoi", updated);
     }
 
+    @DeleteMapping("/so/{id}")
+    @Transactional
+    public void xoaPhieu(@PathVariable Integer id) {
+        KhoSo record = ledger.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu kho"));
+        if (!"nhap".equals(record.getLoai()) && !"xuat".equals(record.getLoai()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Không thể xóa phiếu bán hàng, hãy quản lý qua đơn hàng");
+        SanPham product = record.getSanPham();
+        long newStock = product.getSoLuongTon()
+            + ("nhap".equals(record.getLoai()) ? -(long) record.getSoLuong() : (long) record.getSoLuong());
+        if (newStock < 0 || newStock > Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Không thể xóa phiếu vì tồn kho hiện tại sẽ không hợp lệ");
+        product.setSoLuongTon((int) newStock);
+        prods.save(product);
+        ledger.delete(record);
+    }
+
     @GetMapping("/so")
     public List<Map<String,Object>> so() {
         // so nhap - xuat kho
         List<Map<String,Object>> out = new ArrayList<>();
         for (KhoSo k : ledger.findAllByOrderByIdDesc()) {
+            if ("Đã xóa".equals(k.getSanPham().getTrangThai())) continue;
             out.add(Map.of("id", k.getId(), "maSP", k.getSanPham().getMaSP(),
                 "tenSP", k.getSanPham().getTenSP(), "ngay", String.valueOf(k.getNgay()),
                 "loai", k.getLoai(), "soLuong", k.getSoLuong(),
