@@ -31,6 +31,19 @@ class HostedLoginTest {
     }
 
     @Test
+    void loginReturnsBadRequestForUnreadableJson() throws Exception {
+        var users = mock(TaiKhoanRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var mvc = MockMvcBuilders.standaloneSetup(new AuthController(users, new BCryptPasswordEncoder(4), new TokenStore()))
+            .setControllerAdvice(new GlobalExceptionHandler())
+            .build();
+
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Nội dung JSON thiếu hoặc không hợp lệ"));
+        verifyNoInteractions(users);
+    }
+
+    @Test
     void viewerMustLogInAndCannotModifyData() throws Exception {
         var users = mock(TaiKhoanRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var encoder = new BCryptPasswordEncoder(4);
