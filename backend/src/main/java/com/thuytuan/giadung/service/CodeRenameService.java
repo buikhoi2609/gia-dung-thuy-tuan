@@ -1,55 +1,92 @@
 package com.thuytuan.giadung.service;
 
-import org.springframework.http.HttpStatus;
 import com.thuytuan.giadung.util.ProductStatus;
-import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
 @Service
 public class CodeRenameService {
     private final JdbcTemplate jdbc;
-    public CodeRenameService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public CodeRenameService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    private static String normalized(String name) {
+        return name.replace("_", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static String quoted(String identifier) {
+        return "[" + identifier.replace("]", "]]") + "]";
+    }
+
+    /**
+     * Hibernate's Spring naming strategy may create san_pham/ma_sp, whereas a
+     * manually created SQL Server database may contain SanPham/MaSP. Resolve
+     * actual schema, table and columns before using raw SQL.
+     */
+    private SqlTable resolve(String logicalTable) {
+        List<Map<String, Object>> metadata = jdbc.queryForList(
+            "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS");
+        List<Map<String, Object>> matches = metadata.stream()
+            .filter(row -> normalized(String.valueOf(row.get("TABLE_NAME")))
+                .equals(normalized(logicalTable)))
+            .toList();
+        if (matches.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Không tìm thấy bảng " + logicalTable + " trong database đang kết nối. "
+                    + "Kiểm tra DATABASE_URL và tên schema trong SQL Server.");
+        }
+        String schema = String.valueOf(matches.get(0).get("TABLE_SCHEMA"));
+        String tableName = String.valueOf(matches.get(0).get("TABLE_NAME"));
+        if (matches.stream().anyMatch(row ->
+            !schema.equals(String.valueOf(row.get("TABLE_SCHEMA")))
+                || !tableName.equals(String.valueOf(row.get("TABLE_NAME"))))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Tìm thấy nhiều bảng trùng tên " + logicalTable + " ở các schema khác nhau.");
+        }
+        return new SqlTable(schema, tableName, matches);
+    }
+
+    private record SqlTable(String schema, String name, List<Map<String, Object>> rows) {
+        String tableSql() {
+            return quoted(schema) + "." + quoted(name);
+        }
+
+        String column(String logicalName) {
+            return rows.stream()
+                .map(row -> String.valueOf(row.get("COLUMN_NAME")))
+                .filter(columnName -> normalized(columnName).equals(normalized(logicalName)))
+                .findFirst().map(CodeRenameService::quoted)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Bảng " + tableSql() + " thiếu cột " + logicalName));
+        }
+    }
 
     @Transactional
     public String renameCustomer(String oldId, String newId) {
         return rename("KhachHang", "MaKH", "HoTen,SoDienThoai,Email,DiaChi", oldId, newId,
             new String[][]{{"DonHang", "MaKH"}});
     }
+
     @Transactional
     public String renameSupplier(String oldId, String newId) {
         return rename("NhaCungCap", "MaNCC", "TenNCC,SoDienThoai,Email,DiaChi,TrangThai", oldId, newId,
             new String[][]{{"SanPham", "MaNCC"}});
     }
+
     @Transactional
     public String renameCategory(String oldId, String newId) {
         return rename("DanhMuc", "MaDM", "TenDM,MoTa", oldId, newId,
             new String[][]{{"SanPham", "MaDM"}});
-    }
-    /**
-     * Release a deleted product code for a new item without losing historical
-     * order lines or stock transactions. The archived item gets a distinct
-     * internal key and all its foreign keys are moved with it.
-     *
-     * Caller must be inside the same transaction as the new INSERT.
-     */
-    @Transactional
-    public void freeDeletedProductCode(String code) {
-        var statuses = jdbc.query("SELECT [TrangThai] FROM [SanPham] WHERE [MaSP] = ?",
-            (rs, rowNum) -> rs.getString(1), code);
-        if (statuses.isEmpty()) return;
-        if (!ProductStatus.isDeleted(statuses.get(0)))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã sản phẩm đang được sử dụng: " + code);
-
-        // 19 characters, below the 20-character SanPham.MaSP limit.
-        String archivedCode;
-        do {
-            archivedCode = "DEL" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
-        } while (jdbc.queryForObject(
-            "SELECT COUNT(*) FROM [SanPham] WHERE [MaSP] = ?", Integer.class, archivedCode) > 0);
-        renameProduct(code, archivedCode);
     }
 
     @Transactional
@@ -59,29 +96,69 @@ public class CodeRenameService {
             new String[][]{{"ChiTietDonHang", "MaSP"}, {"KhoSo", "MaSP"}});
     }
 
+    /**
+     * Keep the old deleted product and its order/stock references under a
+     * private archive ID so the original code can be reused safely.
+     * The caller's transaction includes the new product INSERT.
+     */
+    @Transactional
+    public void freeDeletedProductCode(String code) {
+        SqlTable product = resolve("SanPham");
+        String key = product.column("MaSP");
+        String status = product.column("TrangThai");
+        var statuses = jdbc.query("SELECT " + status + " FROM " + product.tableSql()
+                + " WHERE " + key + " = ?",
+            (rs, index) -> rs.getString(1), code);
+        if (statuses.isEmpty()) return;
+        if (!ProductStatus.isDeleted(statuses.get(0)))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Mã sản phẩm đang được sử dụng: " + code);
+
+        String archivedCode;
+        do {
+            archivedCode = "DEL" + UUID.randomUUID().toString().replace("-", "")
+                .substring(0, 16).toUpperCase(Locale.ROOT);
+        } while (jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + product.tableSql() + " WHERE " + key + " = ?",
+            Integer.class, archivedCode) > 0);
+        renameProduct(code, archivedCode);
+    }
+
     private String rename(String table, String key, String otherColumns, String oldId,
                           String requested, String[][] children) {
         String target = requested == null ? oldId : requested.trim();
-        if (target.isBlank() || target.length() > 20)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã phải có từ 1 đến 20 ký tự");
+        if (target == null || target.isBlank() || target.length() > 20)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Mã phải có từ 1 đến 20 ký tự");
         if (oldId.equals(target)) return oldId;
-        String qTable = "[" + table + "]";
-        String qKey = "[" + key + "]";
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM " + qTable + " WHERE " + qKey + " = ?",
-                Integer.class, target) > 0)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã mới đã tồn tại: " + target);
-        String[] cols = otherColumns.split(",");
-        StringBuilder names = new StringBuilder();
-        for (String col : cols) names.append(",[").append(col).append("]");
-        int inserted = jdbc.update("INSERT INTO " + qTable + " (" + qKey + names + ") SELECT ?"
-            + names + " FROM " + qTable + " WHERE " + qKey + " = ?", target, oldId);
-        if (inserted != 1)
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy mã: " + oldId);
-        for (String[] child : children) {
-            jdbc.update("UPDATE [" + child[0] + "] SET [" + child[1] + "] = ? WHERE ["
-                + child[1] + "] = ?", target, oldId);
+
+        SqlTable parent = resolve(table);
+        String keySql = parent.column(key);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM " + parent.tableSql()
+                + " WHERE " + keySql + " = ?",
+            Integer.class, target) > 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Mã mới đã tồn tại: " + target);
+
+        StringBuilder cols = new StringBuilder();
+        for (String col : otherColumns.split(",")) {
+            cols.append(",").append(parent.column(col));
         }
-        jdbc.update("DELETE FROM " + qTable + " WHERE " + qKey + " = ?", oldId);
+        int inserted = jdbc.update("INSERT INTO " + parent.tableSql()
+            + " (" + keySql + cols + ") SELECT ?" + cols
+            + " FROM " + parent.tableSql() + " WHERE " + keySql + " = ?", target, oldId);
+        if (inserted != 1)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Không tìm thấy mã: " + oldId);
+
+        for (String[] child : children) {
+            SqlTable childTable = resolve(child[0]);
+            String foreignKey = childTable.column(child[1]);
+            jdbc.update("UPDATE " + childTable.tableSql() + " SET " + foreignKey
+                + " = ? WHERE " + foreignKey + " = ?", target, oldId);
+        }
+        jdbc.update("DELETE FROM " + parent.tableSql()
+            + " WHERE " + keySql + " = ?", oldId);
         return target;
     }
 }
