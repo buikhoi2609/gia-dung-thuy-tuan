@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 
 @Service
@@ -32,13 +34,19 @@ public class DonHangService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Don hang phai co it nhat 1 san pham");
         String status = req.trangThai == null ? "Mới" : req.trangThai;
         boolean deduct = deductsStock(status);
-        if (deduct) for (var it : req.items) {
+        var quantities = new LinkedHashMap<SanPham, Integer>();
+        var productIds = new HashSet<String>();
+        for (var it : req.items) {
+            if (it == null || it.maSP == null || it.maSP.isBlank() || it.soLuong == null || it.soLuong < 1)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần chọn sản phẩm và nhập số lượng ít nhất là 1");
             SanPham sp = products.findById(it.maSP)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "SP khong ton tai: " + it.maSP));
-            int sl = it.soLuong == null || it.soLuong < 1 ? 1 : it.soLuong;
-            if (sp.getSoLuongTon() < sl)
+            if (!productIds.add(sp.getMaSP()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mỗi sản phẩm chỉ được xuất hiện một lần: " + sp.getMaSP());
+            if (deduct && sp.getSoLuongTon() < it.soLuong)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Khong du ton " + sp.getMaSP() + " (con " + sp.getSoLuongTon() + ")");
+            quantities.put(sp, it.soLuong);
         }
         DonHang dh = new DonHang();
         dh.setMaDH(req.maDH != null && !req.maDH.isBlank() ? req.maDH : "DH" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
@@ -71,10 +79,9 @@ public class DonHangService {
         dh.setDaTruKho(false);
 
         BigDecimal total = BigDecimal.ZERO;
-        for (var it : req.items) {
-            SanPham sp = products.findById(it.maSP)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm không tồn tại"));
-            int sl = it.soLuong == null || it.soLuong < 1 ? 1 : it.soLuong;
+        for (var item : quantities.entrySet()) {
+            SanPham sp = item.getKey();
+            int sl = item.getValue();
             if (deduct) {
                 sp.setSoLuongTon(sp.getSoLuongTon() - sl);
                 products.save(sp);

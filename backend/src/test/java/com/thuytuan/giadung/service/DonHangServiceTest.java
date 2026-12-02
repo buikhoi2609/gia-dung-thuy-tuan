@@ -50,6 +50,35 @@ class DonHangServiceTest {
     }
 
     @Test
+    void rejectsDuplicateProductBeforeWritingInventoryOrOrder() {
+        OrderRequest request = request();
+        request.trangThai = "Đã xác nhận";
+        OrderItemDto duplicate = new OrderItemDto();
+        duplicate.maSP = "sp01";
+        duplicate.soLuong = 4;
+        when(products.findById("sp01")).thenReturn(Optional.of(product));
+        request.items = List.of(request.items.get(0), duplicate);
+
+        var error = assertThrows(ResponseStatusException.class, () -> service.create(request));
+        assertEquals(400, error.getStatusCode().value());
+        assertTrue(error.getReason().contains("chỉ được xuất hiện một lần"));
+        assertEquals(5, product.getSoLuongTon());
+        verify(products, never()).save(any());
+        verify(orders, never()).save(any());
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void rejectsZeroQuantityWithoutSavingOrder() {
+        OrderRequest request = request();
+        request.items.get(0).soLuong = 0;
+
+        var error = assertThrows(ResponseStatusException.class, () -> service.create(request));
+        assertEquals(400, error.getStatusCode().value());
+        verify(orders, never()).save(any());
+    }
+
+    @Test
     void newOrderDeductsOnlyOnceWhenConfirmedAndRestoresWhenCancelled() {
         DonHang order = service.create(request());
         assertEquals("Mới", order.getTrangThai());

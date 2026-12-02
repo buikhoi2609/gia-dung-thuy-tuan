@@ -300,6 +300,9 @@ async function addOrder(reload, onError) {
         button(lines, "Thêm dòng sản phẩm", addLine, onError);
     }, ({ maKH, phuongThucThanhToan, ...details }) => {
         const lines = items.map(({ product, quantity }) => ({ maSP: product.value, soLuong: Number(quantity.value) }));
+        if (lines.some(line => !line.maSP || !Number.isInteger(line.soLuong) || line.soLuong < 1)) {
+            throw new Error("Cần chọn sản phẩm và nhập số lượng nguyên ít nhất là 1");
+        }
         if (new Set(lines.map(line => line.maSP)).size !== lines.length) {
             throw new Error("Mỗi sản phẩm chỉ được xuất hiện một lần. Hãy gộp số lượng vào cùng một dòng");
         }

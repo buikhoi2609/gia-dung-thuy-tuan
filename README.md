@@ -3,13 +3,22 @@
 | Thư mục | Nội dung | Công nghệ |
 |---|---|---|
 | `backend/` | REST API: auth token, sản phẩm, danh mục, NCC, khách hàng, nhân viên, đơn hàng, kho, thống kê | Java 17, Spring Boot 3.2, Spring Data JPA, SQL Server |
-| `frontend/` | Giao diện gọi API (`index.html` + `styles.css` + `app.js`) | HTML, CSS, JS thuần (không cần build) |
-| `database/` | Script tạo DB + dữ liệu mẫu (`database.sql`) | Microsoft SQL Server |
+| `frontend/` | Giao diện quản lý, được Maven đóng gói cùng backend | HTML, CSS, JS thuần |
+| `database/` | Script tạo database nếu chưa tồn tại | Microsoft SQL Server |
 
 ## Chạy nhanh (3 bước)
-1. **database**: mở `database/database.sql` trong SSMS/sqlcmd và Execute → tạo DB `QuanLyCuaHangGiaDung`.
-2. **backend**: `cd backend` → đặt biến môi trường SQL Server theo mục sửa lỗi bên dưới → `mvn spring-boot:run` (API ở `http://localhost:8080`).
-3. **frontend**: mở `http://localhost:8080/` sau khi backend khởi động → đăng nhập `admin / 123456`.
+1. Mở `database/database.sql` bằng SSMS hoặc sqlcmd và chạy trên SQL Server bằng tài khoản có quyền tạo database. Script tạo `QuanLyCuaHangDB` nếu chưa có. Hibernate tạo bảng và Spring Boot nạp dữ liệu mẫu khi chạy cục bộ với database trống.
+2. Đặt `DATABASE_USERNAME` và `DATABASE_PASSWORD` cho tài khoản SQL Server có quyền tạo và cập nhật bảng trong database. Nếu máy chủ, cổng hoặc tên database khác cấu hình mặc định, đặt thêm `DATABASE_URL`. Từ thư mục gốc, chạy `mvn -f backend/pom.xml spring-boot:run` với JDK 17 trở lên.
+3. Mở `http://localhost:8080/`. Với database mẫu mới, đăng nhập bằng `admin / 123456`.
+
+### Chạy thử bằng Docker Compose
+
+Đặt `DATABASE_PASSWORD` trong môi trường chạy Compose. Đây là mật khẩu `sa` của SQL Server trong container và phải đáp ứng chính sách độ phức tạp của SQL Server. Từ thư mục gốc, chạy `docker compose up --build`. Compose chờ SQL Server sẵn sàng, tạo database rồi khởi động backend. Mở `http://localhost:8080/` trên máy đang chạy Docker. Cấu hình này dùng tài khoản và dữ liệu mẫu để chạy thử cục bộ.
+
+### Kiểm thử
+
+- Backend dùng `mvn -f backend/pom.xml clean test`.
+- Kiểm thử giao diện nhân viên cần Playwright và Chromium. Với một database mẫu dành riêng cho kiểm thử, chạy backend trên cổng `8765` (đặt `SERVER_PORT=8765` khi chạy Maven), rồi chạy `node frontend/tests/employee-management.cjs`.
 
 Token đăng nhập lưu ở `localStorage`, gửi kèm header `X-Auth-Token` cho mọi API (trừ login/register).
 

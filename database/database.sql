@@ -1,0 +1,5 @@
+IF DB_ID(N'QuanLyCuaHangDB') IS NULL
+BEGIN
+    CREATE DATABASE [QuanLyCuaHangDB];
+END;
+GO
