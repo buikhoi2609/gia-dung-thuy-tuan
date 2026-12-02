@@ -7,5 +7,4 @@ import java.util.List;
 public interface DonHangRepository extends JpaRepository<DonHang, String> {
     List<DonHang> findByTrangThai(String trangThai);
     List<DonHang> findByMaDHContainingIgnoreCase(String q);
-    boolean existsByKhachHang_MaKH(String maKH);
 }
