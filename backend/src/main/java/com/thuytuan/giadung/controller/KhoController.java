@@ -53,6 +53,74 @@ public class KhoController {
         return Map.of("maSP", p.getMaSP(), "tonMoi", p.getSoLuongTon());
     }
 
+
+    public static class XuatDto {
+        public String maSP;
+        public Integer soLuong;
+        public String ghiChu;
+    }
+
+    @PostMapping("/xuat")
+    @Transactional
+    public Map<String, Object> xuat(@RequestBody XuatDto dto) {
+        if (dto.soLuong == null || dto.soLuong < 1)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng xuất phải lớn hơn 0");
+        SanPham product = prods.findById(dto.maSP)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sản phẩm không tồn tại"));
+        if (product.getSoLuongTon() < dto.soLuong)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng xuất vượt tồn kho");
+        product.setSoLuongTon(product.getSoLuongTon() - dto.soLuong);
+        prods.save(product);
+        KhoSo record = new KhoSo();
+        record.setSanPham(product);
+        record.setNgay(LocalDate.now());
+        record.setLoai("xuat");
+        record.setSoLuong(dto.soLuong);
+        record.setGhiChu(dto.ghiChu == null ? "" : dto.ghiChu);
+        ledger.save(record);
+        return Map.of("maSP", product.getMaSP(), "tonMoi", product.getSoLuongTon());
+    }
+
+    public static class SuaPhieuDto {
+        public String maSP;
+        public String loai;
+        public Integer soLuong;
+        public String ghiChu;
+    }
+
+    @PutMapping("/so/{id}")
+    @Transactional
+    public Map<String, Object> suaPhieu(@PathVariable Integer id, @RequestBody SuaPhieuDto dto) {
+        KhoSo record = ledger.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu kho"));
+        if (!"nhap".equals(record.getLoai()) && !"xuat".equals(record.getLoai()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phiếu bán hàng phải sửa từ đơn hàng");
+        if (dto.maSP != null && !record.getSanPham().getMaSP().equals(dto.maSP))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể đổi sản phẩm của phiếu kho");
+        if (!"nhap".equals(dto.loai) && !"xuat".equals(dto.loai))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại phiếu không hợp lệ");
+        if (dto.soLuong == null || dto.soLuong < 1)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng phải lớn hơn 0");
+        if (dto.ghiChu != null && dto.ghiChu.length() > 255)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ghi chú tối đa 255 ký tự");
+
+        SanPham product = record.getSanPham();
+        int current = product.getSoLuongTon();
+        // Reverse the original entry, then apply the corrected entry atomically.
+        long restored = current + ("nhap".equals(record.getLoai())
+            ? -(long) record.getSoLuong() : (long) record.getSoLuong());
+        long updated = restored + ("nhap".equals(dto.loai) ? dto.soLuong : -(long) dto.soLuong);
+        if (updated < 0 || updated > Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng sửa không hợp lệ với tồn kho hiện tại");
+        product.setSoLuongTon((int) updated);
+        record.setLoai(dto.loai);
+        record.setSoLuong(dto.soLuong);
+        record.setGhiChu(dto.ghiChu == null ? "" : dto.ghiChu);
+        prods.save(product);
+        ledger.save(record);
+        return Map.of("id", id, "maSP", product.getMaSP(), "tonMoi", updated);
+    }
+
     @GetMapping("/so")
     public List<Map<String,Object>> so() {
         // so nhap - xuat kho
