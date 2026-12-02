@@ -3,10 +3,13 @@ package com.thuytuan.giadung.service;
 import com.thuytuan.giadung.dto.OrderItemDto;
 import com.thuytuan.giadung.dto.OrderRequest;
 import com.thuytuan.giadung.entity.DonHang;
+import com.thuytuan.giadung.entity.DoanhThuLuuTru;
+import com.thuytuan.giadung.entity.ChiTietDonHang;
 import com.thuytuan.giadung.entity.KhachHang;
 import com.thuytuan.giadung.entity.SanPham;
 import com.thuytuan.giadung.entity.TaiKhoan;
 import com.thuytuan.giadung.repository.DonHangRepository;
+import com.thuytuan.giadung.repository.DoanhThuLuuTruRepository;
 import com.thuytuan.giadung.repository.KhachHangRepository;
 import com.thuytuan.giadung.repository.KhoSoRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
@@ -19,6 +22,8 @@ import org.mockito.MockMakers;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,7 +35,8 @@ class DonHangServiceTest {
     private final TaiKhoanRepository users = mock(TaiKhoanRepository.class, withSettings().mockMaker(MockMakers.PROXY));
     private final KhoSoRepository ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
     private final KhachHangRepository customers = mock(KhachHangRepository.class, withSettings().mockMaker(MockMakers.PROXY));
-    private final DonHangService service = new DonHangService(orders, products, users, customers, ledger);
+    private final DoanhThuLuuTruRepository archivedRevenue = mock(DoanhThuLuuTruRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+    private final DonHangService service = new DonHangService(orders, products, users, customers, ledger, archivedRevenue);
     private final SanPham product = new SanPham();
 
     private OrderRequest request() {
@@ -163,4 +169,70 @@ class DonHangServiceTest {
         customer.diaChi = "Hà Nội";
         return customer;
     }
+    @Test
+    void deletingCompletedOrderRemovesOrderButKeepsRevenueAndDeductedStock() {
+        DonHang order = new DonHang();
+        order.setMaDH("DH100");
+        order.setTrangThai("Hoàn tất");
+        order.setDaTruKho(true);
+        order.setNgayDatHang(LocalDate.of(2026, 12, 3));
+        order.setTongTien(BigDecimal.valueOf(15000));
+        product.setMaSP("FD02");
+        product.setSoLuongTon(4);
+        var line = new ChiTietDonHang();
+        line.setSanPham(product);
+        line.setSoLuong(2);
+        order.getChiTiet().add(line);
+        when(orders.findById("DH100")).thenReturn(Optional.of(order));
+        when(archivedRevenue.saveAndFlush(any(DoanhThuLuuTru.class)))
+            .thenAnswer(call -> call.getArgument(0));
+
+        service.delete("DH100");
+
+        verify(archivedRevenue).saveAndFlush(argThat(saved ->
+            "DH100".equals(saved.getMaDH())
+            && saved.getNgayDatHang().equals(LocalDate.of(2026, 12, 3))
+            && saved.getTongTien().compareTo(BigDecimal.valueOf(15000)) == 0));
+        verify(orders).delete(order);
+        verify(products, never()).save(any(SanPham.class));
+        assertEquals(4, product.getSoLuongTon());
+    }
+
+    @Test
+    void deletingUnfinishedConfirmedOrderRestoresStockButDoesNotSaveRevenue() {
+        DonHang order = new DonHang();
+        order.setMaDH("DH200");
+        order.setTrangThai("Đã xác nhận");
+        order.setDaTruKho(true);
+        product.setMaSP("FD02");
+        product.setSoLuongTon(4);
+        var line = new ChiTietDonHang();
+        line.setSanPham(product);
+        line.setSoLuong(2);
+        order.getChiTiet().add(line);
+        when(orders.findById("DH200")).thenReturn(Optional.of(order));
+
+        service.delete("DH200");
+
+        assertEquals(6, product.getSoLuongTon());
+        verify(products).save(product);
+        verifyNoInteractions(archivedRevenue);
+        verify(orders).delete(order);
+    }
+
+    @Test
+    void deletingCancelledOrderDoesNotCreateRevenueOrRestoreStockTwice() {
+        DonHang order = new DonHang();
+        order.setMaDH("DH300");
+        order.setTrangThai("Đã hủy");
+        order.setDaTruKho(false);
+        when(orders.findById("DH300")).thenReturn(Optional.of(order));
+
+        service.delete("DH300");
+
+        verifyNoInteractions(archivedRevenue);
+        verify(products, never()).save(any(SanPham.class));
+        verify(orders).delete(order);
+    }
+
 }
