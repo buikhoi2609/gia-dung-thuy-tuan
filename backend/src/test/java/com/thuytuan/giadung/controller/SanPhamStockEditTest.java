@@ -153,4 +153,17 @@ class SanPhamStockEditTest {
         verify(products, never()).save(any(SanPham.class));
     }
 
+    @Test
+    void archivedProductCodesAreExcludedFromCatalogEvenIfStateIsIncorrect() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var archive = new SanPham(); archive.setMaSP("DEL334277CA539D46B6");
+        archive.setTrangThai("Đang kinh doanh");
+        var active = new SanPham(); active.setMaSP("ABC123");
+        active.setTrangThai("Đang kinh doanh");
+        when(products.findAll()).thenReturn(List.of(archive, active));
+        assertEquals(List.of(active), controller(products,
+            mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY)),
+            mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS))).all(null, null, null));
+    }
+
 }
