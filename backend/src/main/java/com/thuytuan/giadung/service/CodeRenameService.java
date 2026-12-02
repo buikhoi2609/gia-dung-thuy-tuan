@@ -134,6 +134,20 @@ public class CodeRenameService {
         // Rename the already-deleted row and re-point order and stock history.
         // This operation is part of the same transaction as the status update.
         renameProduct(code, archiveId);
+
+        // Never acknowledge deletion unless SQL Server confirms that the old
+        // product key is free and the archived record was retained.
+        Integer oldCount = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + table + " WHERE " + key + " = ?",
+            Integer.class, code);
+        Integer archivedCount = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + table + " WHERE " + key + " = ?",
+            Integer.class, archiveId);
+        if (!Integer.valueOf(0).equals(oldCount)
+            || !Integer.valueOf(1).equals(archivedCount)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Xóa sản phẩm chưa được xác nhận trong SQL Server; dữ liệu đã được hoàn tác.");
+        }
     }
 
     /**
