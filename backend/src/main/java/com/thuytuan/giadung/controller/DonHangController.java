@@ -36,7 +36,8 @@ public class DonHangController {
 
     @GetMapping("/{id}")
     public DonHang one(@PathVariable String id) {
-        return orders.findById(id).orElseThrow(() -> new RuntimeException("Khong tim thay " + id));
+        return orders.findById(id).orElseThrow(() ->
+            new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng " + id));
     }
 
     @PostMapping

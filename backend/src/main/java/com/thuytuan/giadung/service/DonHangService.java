@@ -28,6 +28,8 @@ public class DonHangService {
 
     @Transactional
     public DonHang create(OrderRequest req) {
+        if (req.maNV == null || req.maNV.isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần chọn nhân viên lập đơn");
         TaiKhoan nv = users.findById(req.maNV)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaNV khong ton tai: " + req.maNV));
         if (req.items == null || req.items.isEmpty())
@@ -125,6 +127,8 @@ public class DonHangService {
 
     @Transactional
     public DonHang confirm(String id, String trangThaiMoi) {
+        if (trangThaiMoi == null || trangThaiMoi.isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần chọn trạng thái đơn hàng");
         // Mới -> Đã xác nhận (tru kho) -> Hoàn tất ; huy -> hoan kho
         DonHang dh = orders.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));

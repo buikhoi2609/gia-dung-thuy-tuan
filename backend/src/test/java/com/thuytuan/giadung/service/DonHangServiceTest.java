@@ -50,6 +50,22 @@ class DonHangServiceTest {
     }
 
     @Test
+    void missingEmployeeIsRejectedBeforeLookup() {
+        var error = assertThrows(ResponseStatusException.class, () -> service.create(new OrderRequest()));
+        assertEquals(400, error.getStatusCode().value());
+        verifyNoInteractions(users, orders);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void missingStatusCannotOverwriteOrder(String status) {
+        var error = assertThrows(ResponseStatusException.class, () -> service.confirm("DH01", status));
+        assertEquals(400, error.getStatusCode().value());
+        verifyNoInteractions(orders, ledger);
+    }
+
+    @Test
     void rejectsDuplicateProductBeforeWritingInventoryOrOrder() {
         OrderRequest request = request();
         request.trangThai = "Đã xác nhận";
