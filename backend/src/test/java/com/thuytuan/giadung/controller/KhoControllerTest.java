@@ -53,4 +53,48 @@ class KhoControllerTest {
         assertThrows(ResponseStatusException.class, () -> controller.suaPhieu(1, dto));
         assertEquals(15, product.getSoLuongTon());
     }
+    @Test
+    void deletingImportedReceiptReversesStockAndRejectsNegativeStock() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var controller = new KhoController(products, ledger);
+        var product = new SanPham();
+        product.setMaSP("SP01");
+        product.setSoLuongTon(9);
+        var receipt = new KhoSo();
+        receipt.setSanPham(product);
+        receipt.setLoai("nhap");
+        receipt.setSoLuong(4);
+        when(ledger.findById(10)).thenReturn(Optional.of(receipt));
+        controller.xoaPhieu(10);
+        assertEquals(5, product.getSoLuongTon());
+        verify(ledger).delete(receipt);
+
+        product.setSoLuongTon(2);
+        assertThrows(ResponseStatusException.class, () -> controller.xoaPhieu(10));
+        verify(ledger, times(1)).delete(receipt);
+        assertEquals(2, product.getSoLuongTon());
+    }
+
+    @Test
+    void deletingExportsRestoresStockButSalesRecordsAreProtected() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var controller = new KhoController(products, ledger);
+        var product = new SanPham();
+        product.setMaSP("SP02");
+        product.setSoLuongTon(7);
+        var record = new KhoSo();
+        record.setSanPham(product);
+        record.setLoai("xuat");
+        record.setSoLuong(3);
+        when(ledger.findById(20)).thenReturn(Optional.of(record));
+        controller.xoaPhieu(20);
+        assertEquals(10, product.getSoLuongTon());
+
+        record.setLoai("ban");
+        assertThrows(ResponseStatusException.class, () -> controller.xoaPhieu(20));
+        verify(ledger, times(1)).delete(record);
+    }
+
 }
