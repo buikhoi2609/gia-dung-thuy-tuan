@@ -186,6 +186,13 @@ public class DonHangService {
                 products.save(sp);
             }
         }
+        KhachHang linkedCustomer = dh.getKhachHang();
         orders.delete(dh);
+        // Flush order and its detail rows before testing customer references.
+        orders.flush();
+        if (linkedCustomer != null
+                && !orders.existsByKhachHang_MaKH(linkedCustomer.getMaKH())) {
+            khs.delete(linkedCustomer);
+        }
     }
 }
