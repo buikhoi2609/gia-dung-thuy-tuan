@@ -3,6 +3,7 @@ import { API, TOKEN } from "../config/config.js";
 
 export async function api(path, opt = {}) {
     const response = await fetch(API + path, {
+        cache: "no-store",
         ...opt,
         headers: {
             ...(opt.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
