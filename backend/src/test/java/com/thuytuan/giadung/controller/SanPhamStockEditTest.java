@@ -1,6 +1,7 @@
 package com.thuytuan.giadung.controller;
 
 import com.thuytuan.giadung.entity.KhoSo;
+import com.thuytuan.giadung.entity.DanhMuc;
 import com.thuytuan.giadung.entity.SanPham;
 import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
@@ -104,4 +105,42 @@ class SanPhamStockEditTest {
         assertEquals(List.of(visible), api.all(null, null, null));
         assertEquals(first, api.one("FD02"));
     }
+    @Test
+    void creatingProductWithPreviouslyDeletedCodeReleasesOldCodeAndSavesNewProduct() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var categories = mock(DanhMucRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var suppliers = mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var category = new DanhMuc();
+        when(categories.findById("DM01")).thenReturn(Optional.of(category));
+        when(products.save(any(SanPham.class))).thenAnswer(inv -> inv.getArgument(0));
+        var api = new SanPhamController(products, categories, suppliers, renamer, ledger);
+
+        var dto = new SanPhamController.SanPhamDto();
+        dto.maSP = " sp1 "; dto.maDM = "DM01"; dto.tenSP = "Máy giặt mới";
+        var created = api.create(dto);
+        assertEquals("sp1", created.getMaSP());
+        assertEquals("Máy giặt mới", created.getTenSP());
+        verify(renamer).freeDeletedProductCode("sp1");
+        verify(products).save(argThat(p -> "sp1".equals(p.getMaSP())
+            && "Máy giặt mới".equals(p.getTenSP())));
+    }
+
+    @Test
+    void createWithInvalidCodeDoesNotMoveHistoricalRows() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+        var categories = mock(DanhMucRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        when(categories.findById("DM01")).thenReturn(Optional.of(new DanhMuc()));
+        var api = new SanPhamController(products, categories,
+            mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY)), renamer, ledger);
+        var dto = new SanPhamController.SanPhamDto();
+        dto.maSP = " "; dto.maDM = "DM01"; dto.tenSP = "Test";
+        assertThrows(ResponseStatusException.class, () -> api.create(dto));
+        verifyNoInteractions(renamer);
+        verify(products, never()).save(any(SanPham.class));
+    }
+
 }
