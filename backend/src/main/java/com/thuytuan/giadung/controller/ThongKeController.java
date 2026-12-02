@@ -26,11 +26,13 @@ public class ThongKeController {
         var all = orders.findAll();
         BigDecimal rev = all.stream().filter(this::done).map(DonHang::getTongTien)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
-        long low = prods.findAll().stream().filter(p -> p.getSoLuongTon() < 15).count();
+        var visibleProducts = prods.findAll().stream()
+            .filter(p -> !"Đã xóa".equals(p.getTrangThai())).toList();
+        long low = visibleProducts.stream().filter(p -> p.getSoLuongTon() < 15).count();
         return Map.of("tongDon", all.size(),
             "donHoanTat", all.stream().filter(this::done).count(),
             "doanhThu", rev,
-            "tongSanPham", prods.count(),
+            "tongSanPham", visibleProducts.size(),
             "sapHetHang", low);
     }
 
