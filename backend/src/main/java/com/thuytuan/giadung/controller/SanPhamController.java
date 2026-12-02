@@ -2,6 +2,8 @@ package com.thuytuan.giadung.controller;
 
 import com.thuytuan.giadung.entity.DanhMuc;
 import com.thuytuan.giadung.entity.SanPham;
+import com.thuytuan.giadung.entity.KhoSo;
+import com.thuytuan.giadung.repository.KhoSoRepository;
 import com.thuytuan.giadung.util.ProductStatus;
 import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
@@ -13,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.util.Map;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/san-pham")
@@ -22,12 +26,14 @@ public class SanPhamController {
     private final DanhMucRepository cats;
     private final NhaCungCapRepository suppliers;
     private final CodeRenameService renamer;
+    private final KhoSoRepository ledger;
 
-    public SanPhamController(SanPhamRepository prods, DanhMucRepository cats, NhaCungCapRepository suppliers, CodeRenameService renamer) {
+    public SanPhamController(SanPhamRepository prods, DanhMucRepository cats, NhaCungCapRepository suppliers, CodeRenameService renamer, KhoSoRepository ledger) {
         this.prods = prods;
         this.cats = cats;
         this.suppliers = suppliers;
         this.renamer = renamer;
+        this.ledger = ledger;
     }
 
     @GetMapping
@@ -79,6 +85,53 @@ public class SanPhamController {
         p.setDonViTinh(dto.donViTinh); p.setHinhAnh(dto.hinhAnh); p.setGiaNhap(dto.giaNhap);
         p.setGiaBan(dto.giaBan); p.setSoLuongTon(dto.soLuongTon); p.setTrangThai(dto.trangThai);
         return prods.save(p);
+    }
+
+
+    public static class StockEditDto {
+        public String maMoi;
+        public Integer tonCu;
+        public Integer tonMoi;
+        public String ghiChu;
+    }
+
+    @PatchMapping("/{id}/ton-kho")
+    @Transactional
+    public Map<String, Object> updateStockAndCode(@PathVariable String id, @RequestBody StockEditDto dto) {
+        if (dto == null || dto.maMoi == null || dto.maMoi.isBlank()
+            || dto.maMoi.trim().length() > 20 || dto.tonCu == null
+            || dto.tonMoi == null || dto.tonMoi < 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã và số lượng tồn phải hợp lệ");
+        if (dto.ghiChu != null && dto.ghiChu.length() > 180)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ghi chú tối đa 180 ký tự");
+
+        SanPham product = one(id);
+        if (ProductStatus.isDeleted(product.getTrangThai()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể sửa sản phẩm đã xóa");
+        int existing = product.getSoLuongTon();
+        if (existing != dto.tonCu)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tồn kho đã thay đổi; hãy tải lại trước khi sửa");
+
+        // Keep order details and inventory history linked to the renamed product.
+        String newId = dto.maMoi.trim();
+        if (!id.equals(newId)) {
+            String updatedId = renamer.renameProduct(id, newId);
+            product = one(updatedId);
+        }
+        long delta = (long) dto.tonMoi - existing;
+        if (delta != 0) {
+            product.setSoLuongTon(dto.tonMoi);
+            prods.save(product);
+            KhoSo record = new KhoSo();
+            record.setSanPham(product);
+            record.setNgay(LocalDate.now());
+            record.setLoai(delta > 0 ? "nhap" : "xuat");
+            record.setSoLuong((int) Math.abs(delta));
+            record.setGhiChu("Điều chỉnh tồn kho từ " + existing + " thành " + dto.tonMoi
+                + (dto.ghiChu == null || dto.ghiChu.isBlank() ? "" : " — " + dto.ghiChu.trim()));
+            ledger.save(record);
+        }
+        return Map.of("maSP", product.getMaSP(), "tonMoi", dto.tonMoi);
     }
 
     @DeleteMapping("/{id}")
