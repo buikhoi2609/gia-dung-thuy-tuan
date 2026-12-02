@@ -246,7 +246,9 @@ async function edit(resource, row, reload, onError) {
 
 async function addOrder(reload, onError) {
     const [products, customers] = await Promise.all([api("/api/san-pham"), api("/api/khach-hang")]);
-    if (!products.length) throw new Error("Hãy thêm sản phẩm trước khi tạo đơn hàng");
+    const availableProducts = products.filter(p => Number(p.soLuongTon) >= 1);
+    if (!availableProducts.length)
+        throw new Error("Không thể tạo đơn hàng: tất cả sản phẩm đã hết hàng (tồn kho phải >= 1)");
     const items = [];
     const newCustomerOption = "__tao_khach_hang_moi__";
     const customerFields = [text("hoTen", "Họ tên", 100, true), ...contact(true)];
@@ -287,12 +289,18 @@ async function addOrder(reload, onError) {
             const line = document.createElement("div");
             line.className = "fm order-line";
             productRows.append(line);
-            const product = input(line, select("", "Sản phẩm", products.map(p => [p.maSP, p.tenSP + " (" + p.maSP + ")"])));
+            const product = input(line, select("", "Sản phẩm", availableProducts.map(p => [p.maSP, p.tenSP + " (" + p.maSP + ") · còn " + p.soLuongTon])));
             const quantity = input(line, number("", "Số lượng", "1", 1));
+            const updateQuantityLimit = () => {
+                const selected = availableProducts.find(row => row.maSP === product.value);
+                quantity.max = selected ? String(selected.soLuongTon) : "1";
+            };
+            product.addEventListener("change", updateQuantityLimit);
+            updateQuantityLimit();
             const preview = document.createElement("div");
             preview.className = "order-product-preview";
             const updatePreview = () => {
-                const selected = products.find(row => row.maSP === product.value);
+                const selected = availableProducts.find(row => row.maSP === product.value);
                 preview.replaceChildren(productImage(selected));
             };
             product.addEventListener("change", updatePreview);
@@ -312,6 +320,13 @@ async function addOrder(reload, onError) {
         const lines = items.map(({ product, quantity }) => ({ maSP: product.value, soLuong: Number(quantity.value) }));
         if (lines.some(line => !line.maSP || !Number.isInteger(line.soLuong) || line.soLuong < 1)) {
             throw new Error("Cần chọn sản phẩm và nhập số lượng nguyên ít nhất là 1");
+        }
+        for (const item of lines) {
+            const selected = availableProducts.find(row => row.maSP === item.maSP);
+            if (!selected || Number(selected.soLuongTon) < 1)
+                throw new Error("Sản phẩm đã hết hàng, không thể tạo đơn");
+            if (item.soLuong > Number(selected.soLuongTon))
+                throw new Error("Sản phẩm " + selected.tenSP + " chỉ còn " + selected.soLuongTon + " trong kho");
         }
         if (new Set(lines.map(line => line.maSP)).size !== lines.length) {
             throw new Error("Mỗi sản phẩm chỉ được xuất hiện một lần. Hãy gộp số lượng vào cùng một dòng");
