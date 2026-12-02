@@ -36,7 +36,8 @@ class DonHangServiceTest {
     private final KhoSoRepository ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
     private final KhachHangRepository customers = mock(KhachHangRepository.class, withSettings().mockMaker(MockMakers.PROXY));
     private final DoanhThuLuuTruRepository archivedRevenue = mock(DoanhThuLuuTruRepository.class, withSettings().mockMaker(MockMakers.PROXY));
-    private final DonHangService service = new DonHangService(orders, products, users, customers, ledger, archivedRevenue);
+    private final CustomerCodeService customerCodes = mock(CustomerCodeService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+    private final DonHangService service = new DonHangService(orders, products, users, customers, ledger, archivedRevenue, customerCodes);
     private final SanPham product = new SanPham();
 
     private OrderRequest request() {
@@ -171,11 +172,13 @@ class DonHangServiceTest {
     void savesNewCustomerAndLinksItToTheOrder() {
         OrderRequest request = request();
         request.khachHangMoi = newCustomer();
+        when(customerCodes.nextCode()).thenReturn("KH482719");
         when(customers.save(any(KhachHang.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         KhachHang customer = service.create(request).getKhachHang();
 
-        assertTrue(customer.getMaKH().matches("KH[0-9a-f]{18}"));
+        assertEquals("KH482719", customer.getMaKH());
+        assertTrue(customer.getMaKH().matches("KH[0-9]{6}"));
         assertEquals("Khách mới", customer.getHoTen());
         assertEquals("0900000000", customer.getSoDienThoai());
         assertEquals("new@example.com", customer.getEmail());
