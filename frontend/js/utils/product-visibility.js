@@ -11,8 +11,9 @@ export function isDeletedProductStatus(value) {
     return normalized === "đã xóa";
 }
 
-function isRemovedCode(value) {
-    return removedDemoCodes.has(String(value ?? "").trim().toUpperCase());
+export function isRemovedCode(value) {
+    const code = String(value ?? "").trim().toUpperCase();
+    return removedDemoCodes.has(code) || /^DEL[0-9A-F]{16}$/.test(code);
 }
 
 
