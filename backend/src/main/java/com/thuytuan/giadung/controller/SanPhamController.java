@@ -41,7 +41,7 @@ public class SanPhamController {
                              @RequestParam(required = false) String maDM,
                              @RequestParam(required = false) String trangThai) {
         List<SanPham> list = prods.findAll().stream()
-                .filter(p -> !ProductStatus.isDeleted(p.getTrangThai())).toList();
+                .filter(p -> ProductStatus.isVisible(p.getMaSP(), p.getTrangThai())).toList();
         if (q != null && !q.isBlank()) {
             String s = q.toLowerCase();
             list = list.stream().filter(p -> p.getMaSP().toLowerCase().contains(s)
@@ -74,6 +74,8 @@ public class SanPhamController {
             if (dto.maSP == null || dto.maSP.isBlank() || dto.maSP.trim().length() > 20)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm phải có từ 1 đến 20 ký tự");
             dto.maSP = dto.maSP.trim();
+            if (ProductStatus.isArchivedCode(dto.maSP))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã DEL được dành riêng cho dữ liệu lưu trữ");
             // Move a previously soft-deleted row to an internal archival code,
             // retaining all historical order and warehouse references.
             // The transaction also covers inserting the new product.
@@ -112,7 +114,7 @@ public class SanPhamController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ghi chú tối đa 180 ký tự");
 
         SanPham product = one(id);
-        if (ProductStatus.isDeleted(product.getTrangThai()))
+        if (!ProductStatus.isVisible(product.getMaSP(), product.getTrangThai()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể sửa sản phẩm đã xóa");
         int existing = product.getSoLuongTon();
         if (existing != dto.tonCu)
