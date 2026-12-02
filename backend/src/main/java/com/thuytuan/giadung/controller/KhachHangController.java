@@ -4,6 +4,8 @@ import com.thuytuan.giadung.entity.KhachHang;
 import com.thuytuan.giadung.repository.DonHangRepository;
 import com.thuytuan.giadung.repository.KhachHangRepository;
 import jakarta.validation.Valid;
+import org.springframework.transaction.annotation.Transactional;
+import com.thuytuan.giadung.service.CodeRenameService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -14,7 +16,8 @@ import java.util.*;
 public class KhachHangController {
     private final KhachHangRepository khs;
     private final DonHangRepository orders;
-    public KhachHangController(KhachHangRepository k, DonHangRepository o) { this.khs = k; this.orders = o; }
+    private final CodeRenameService renamer;
+    public KhachHangController(KhachHangRepository k, DonHangRepository o, CodeRenameService renamer) { this.khs = k; this.orders = o; this.renamer = renamer; }
 
     @GetMapping
     public List<KhachHang> all(@RequestParam(required = false) String q) {
@@ -53,8 +56,9 @@ public class KhachHangController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     public KhachHang update(@PathVariable String id, @Valid @RequestBody KhachHang k) {
-        KhachHang old = khs.findById(id)
+        KhachHang old = khs.findById(renamer.renameCustomer(id, k.getMaKH()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));
         old.setHoTen(k.getHoTen()); old.setSoDienThoai(k.getSoDienThoai());
         old.setEmail(k.getEmail()); old.setDiaChi(k.getDiaChi());
