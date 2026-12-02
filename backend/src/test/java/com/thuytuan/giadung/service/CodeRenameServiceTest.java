@@ -25,15 +25,13 @@ class CodeRenameServiceTest {
         when(jdbc.update(startsWith("INSERT INTO [SanPham]"), any(Object[].class))).thenReturn(1);
         new CodeRenameService(jdbc).freeDeletedProductCode("sp1");
 
-        verify(jdbc).update(startsWith("INSERT INTO [SanPham]"), argThat((Object[] args) -> args.length == 2
-            && args[0] instanceof String && ((String) args[0]).matches("DEL[A-F0-9]{16}")
-            && "sp1".equals(args[1])));
+        verify(jdbc).update(startsWith("INSERT INTO [SanPham]"), matches("DEL[A-F0-9]{16}"), eq("sp1"));
         verify(jdbc).update(eq("UPDATE [ChiTietDonHang] SET [MaSP] = ? WHERE [MaSP] = ?"),
-            argThat((Object[] args) -> args.length == 2 && "sp1".equals(args[1])));
+            matches("DEL[A-F0-9]{16}"), eq("sp1"));
         verify(jdbc).update(eq("UPDATE [KhoSo] SET [MaSP] = ? WHERE [MaSP] = ?"),
-            argThat((Object[] args) -> args.length == 2 && "sp1".equals(args[1])));
+            matches("DEL[A-F0-9]{16}"), eq("sp1"));
         verify(jdbc).update(eq("DELETE FROM [SanPham] WHERE [MaSP] = ?"),
-            argThat((Object[] args) -> args.length == 1 && "sp1".equals(args[0])));
+            eq("sp1"));
     }
 
     @Test
