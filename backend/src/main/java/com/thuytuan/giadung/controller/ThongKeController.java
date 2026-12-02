@@ -18,15 +18,21 @@ import java.util.*;
 public class ThongKeController {
     private final DonHangRepository orders;
     private final SanPhamRepository prods;
-    public ThongKeController(DonHangRepository o, SanPhamRepository p) { this.orders = o; this.prods = p; }
+    private final DoanhThuLuuTruRepository storedRevenue;
+    public ThongKeController(DonHangRepository o, SanPhamRepository p, DoanhThuLuuTruRepository storedRevenue) {
+        this.orders = o; this.prods = p; this.storedRevenue = storedRevenue;
+    }
 
     private boolean done(DonHang o) { return "Hoàn tất".equals(o.getTrangThai()); }
 
     @GetMapping("/tong-quan")
     public Map<String,Object> tongQuan() {
         var all = orders.findAll();
+        var archived = storedRevenue.findAll();
         BigDecimal rev = all.stream().filter(this::done).map(DonHang::getTongTien)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .add(archived.stream().map(DoanhThuLuuTru::getTongTien)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
         var visibleProducts = prods.findAll().stream()
             .filter(p -> ProductStatus.isVisible(p.getMaSP(), p.getTrangThai())).toList();
         long low = visibleProducts.stream().filter(p -> p.getSoLuongTon() < 15).count();
@@ -46,7 +52,10 @@ public class ThongKeController {
             LocalDate dt = LocalDate.of(nam, thang, d);
             BigDecimal t = orders.findAll().stream()
                 .filter(o -> done(o) && dt.equals(o.getNgayDatHang()))
-                .map(DonHang::getTongTien).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(DonHang::getTongTien).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(storedRevenue.findAll().stream()
+                    .filter(o -> dt.equals(o.getNgayDatHang()))
+                    .map(DoanhThuLuuTru::getTongTien).reduce(BigDecimal.ZERO, BigDecimal::add));
             out.add(Map.of("ngay", dt.toString(), "doanhThu", t));
         }
         return out;
@@ -61,7 +70,10 @@ public class ThongKeController {
             BigDecimal t = orders.findAll().stream()
                 .filter(o -> done(o) && o.getNgayDatHang() != null
                     && o.getNgayDatHang().getYear() == nam && o.getNgayDatHang().getMonthValue() == mm)
-                .map(DonHang::getTongTien).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(DonHang::getTongTien).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .add(storedRevenue.findAll().stream()
+                    .filter(o -> o.getNgayDatHang().getYear() == nam && o.getNgayDatHang().getMonthValue() == mm)
+                    .map(DoanhThuLuuTru::getTongTien).reduce(BigDecimal.ZERO, BigDecimal::add));
             out.add(Map.of("thang", m, "doanhThu", t));
         }
         return out;
