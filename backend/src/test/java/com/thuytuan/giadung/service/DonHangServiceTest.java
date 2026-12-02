@@ -101,6 +101,40 @@ class DonHangServiceTest {
     }
 
     @Test
+    void cannotCreateNewOrderWhenProductHasZeroStock() {
+        OrderRequest orderRequest = request();
+        product.setSoLuongTon(0);
+        var error = assertThrows(ResponseStatusException.class, () -> service.create(orderRequest));
+        assertEquals(400, error.getStatusCode().value());
+        assertTrue(error.getReason().contains("hết hàng"));
+        verify(orders, never()).save(any());
+        verifyNoInteractions(ledger, customers);
+    }
+
+    @Test
+    void cannotCreateNewOrderWhenRequestedQuantityExceedsAvailableStock() {
+        OrderRequest orderRequest = request();
+        product.setSoLuongTon(1);
+        var error = assertThrows(ResponseStatusException.class, () -> service.create(orderRequest));
+        assertEquals(400, error.getStatusCode().value());
+        assertTrue(error.getReason().contains("Không đủ tồn kho"));
+        verify(orders, never()).save(any());
+        verifyNoInteractions(ledger, customers);
+    }
+
+    @Test
+    void canCreateNewOrderWhenAtLeastOneItemIsInStockAndQuantityFits() {
+        OrderRequest orderRequest = request();
+        orderRequest.items.get(0).soLuong = 1;
+        product.setSoLuongTon(1);
+        DonHang order = service.create(orderRequest);
+        assertEquals("Mới", order.getTrangThai());
+        assertEquals(1, product.getSoLuongTon());
+        verify(orders).save(any(DonHang.class));
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
     void newOrderDeductsOnlyOnceWhenConfirmedAndRestoresWhenCancelled() {
         DonHang order = service.create(request());
         assertEquals("Mới", order.getTrangThai());
