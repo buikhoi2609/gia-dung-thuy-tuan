@@ -23,3 +23,5 @@ jobs:
           find frontend/js -name '*.js' -print0 | xargs -0 -I{} node --check {}
       - name: Test frontend product visibility
         run: node --test frontend/tests/product-visibility.mjs
+      - name: Test inventory Vietnamese labels
+        run: node --test frontend/tests/inventory-labels.mjs
