@@ -3,6 +3,8 @@ package com.thuytuan.giadung.controller;
 import com.thuytuan.giadung.entity.NhaCungCap;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import jakarta.validation.Valid;
+import org.springframework.transaction.annotation.Transactional;
+import com.thuytuan.giadung.service.CodeRenameService;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.*;
@@ -14,7 +16,8 @@ import java.util.List;
 @CrossOrigin
 public class NhaCungCapController {
     private final NhaCungCapRepository sups;
-    public NhaCungCapController(NhaCungCapRepository s) { this.sups = s; }
+    private final CodeRenameService renamer;
+    public NhaCungCapController(NhaCungCapRepository s, CodeRenameService renamer) { this.sups = s; this.renamer = renamer; }
 
     @GetMapping
     public List<NhaCungCap> all(@RequestParam(required = false) String q) {
@@ -37,8 +40,9 @@ public class NhaCungCapController {
     }
 
     @PutMapping("/{id}")
+    @Transactional
     public NhaCungCap update(@PathVariable String id, @Valid @RequestBody NhaCungCap s) {
-        NhaCungCap old = sups.findById(id)
+        NhaCungCap old = sups.findById(renamer.renameSupplier(id, s.getMaNCC()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Khong tim thay " + id));
         old.setTenNCC(s.getTenNCC()); old.setSoDienThoai(s.getSoDienThoai());
         old.setEmail(s.getEmail()); old.setDiaChi(s.getDiaChi()); old.setTrangThai(s.getTrangThai());
