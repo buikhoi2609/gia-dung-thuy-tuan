@@ -7,6 +7,7 @@ import com.thuytuan.giadung.entity.SanPham;
 import com.thuytuan.giadung.repository.DanhMucRepository;
 import com.thuytuan.giadung.repository.NhaCungCapRepository;
 import com.thuytuan.giadung.repository.SanPhamRepository;
+import com.thuytuan.giadung.repository.KhoSoRepository;
 import com.thuytuan.giadung.service.CodeRenameService;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockMakers;
@@ -25,7 +26,7 @@ class SanPhamSupplierTest {
         var suppliers = mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var renamer = mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS));
         when(renamer.renameProduct("SP01", "SP01")).thenReturn("SP01");
-        var controller = new SanPhamController(products, categories, suppliers, renamer);
+        var controller = new SanPhamController(products, categories, suppliers, renamer, mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY)));
 
         var supplier = new NhaCungCap();
         supplier.setMaNCC("NCC01");
