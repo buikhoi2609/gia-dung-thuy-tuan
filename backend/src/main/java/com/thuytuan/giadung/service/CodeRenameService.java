@@ -117,6 +117,22 @@ public class CodeRenameService {
                 "Không tìm thấy sản phẩm: " + code);
 
         SqlTable orderLines = resolve("ChiTietDonHang");
+        SqlTable orderTable = resolve("DonHang");
+        // Do not delete a product used by an unfinished order. Archived
+        // products can only be removed from the active catalogue after all
+        // associated orders have reached Hoàn tất.
+        Integer pending = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM " + orderLines.tableSql() + " AS c"
+                + " JOIN " + orderTable.tableSql() + " AS d ON c."
+                + orderLines.column("MaDH") + " = d." + orderTable.column("MaDH")
+                + " WHERE c." + orderLines.column("MaSP") + " = ? AND (d."
+                + orderTable.column("TrangThai") + " IS NULL OR d."
+                + orderTable.column("TrangThai") + " <> ?)",
+            Integer.class, code, "Hoàn tất");
+        if (pending == null || pending > 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Sản phẩm đang thuộc đơn hàng chưa hoàn tất. Chỉ được xóa khi tất cả đơn liên quan đã hoàn tất.");
+
         SqlTable stockHistory = resolve("KhoSo");
         Integer orderCount = jdbc.queryForObject(
             "SELECT COUNT(*) FROM " + orderLines.tableSql()
