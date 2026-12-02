@@ -5,6 +5,7 @@ import { ME } from "../config/config.js";
 import { openModal, closeModal } from "../components/modal.js";
 import { toast } from "../components/toast.js";
 import { $, supplierCode } from "../utils/helpers.js";
+import { markProductDeleted, clearProductDeleted } from "../utils/product-visibility.js";
 
 const text = (name, label, maxLength, required = false, value = "") =>
     ({ name, label, maxLength, required, value });
@@ -229,7 +230,9 @@ async function edit(resource, row, reload, onError) {
             }
             data.hinhAnh = uploadedPhoto.url;
         }
-        return send(row ? detail(resource, row) : endpoint(resource), row ? "PUT" : "POST", data);
+        const result = await send(row ? detail(resource, row) : endpoint(resource), row ? "PUT" : "POST", data);
+        if (resource === resources.bSP) clearProductDeleted(data.maSP);
+        return result;
     },
     reload, "Đã lưu " + resource.label, onError);
 }
@@ -352,7 +355,10 @@ export function rowActions(cell, id, row, reload, onError) {
         const note = document.createElement("p");
         note.textContent = "Bạn có chắc muốn xóa " + row[resource.key] + "?";
         form.append(note);
-    }, () => api(detail(resource, row), { method: "DELETE" }), reload,
+    }, async () => {
+        await api(detail(resource, row), { method: "DELETE" });
+        if (id === "bSP") markProductDeleted(row.maSP);
+    }, reload,
     "Đã xóa " + resource.label, onError), onError);
 }
 
@@ -406,20 +412,25 @@ export function bindMutations(isAdmin, refresh, onError) {
 }
 
 export function editInventoryStock(row, reload, onError) {
-    dialog("Sửa số lượng tồn kho: " + row.tenSP, "Lưu", form => {
-        input(form, { ...text("maSP", "Mã sản phẩm", 20), readOnly: true }, row.maSP);
+    dialog("Sửa sản phẩm trong kho: " + row.tenSP, "Lưu", form => {
+        input(form, { ...text("maMoi", "Mã sản phẩm mới", 20, true) }, row.maSP);
         input(form, number("tonMoi", "Số lượng tồn mới", "1", 0), row.ton);
         input(form, text("ghiChu", "Lý do điều chỉnh", 180));
-    }, data => {
+    }, async data => {
+        const code = data.maMoi.trim();
+        if (!code || code.length > 20)
+            throw new Error("Mã sản phẩm phải có từ 1 đến 20 ký tự");
         if (!Number.isSafeInteger(data.tonMoi) || data.tonMoi < 0)
             throw new Error("Số lượng tồn phải là số nguyên không âm");
-        return send("/api/kho/dieu-chinh", "POST", {
-            maSP: row.maSP,
+        const result = await send("/api/san-pham/" + encodeURIComponent(row.maSP) + "/ton-kho", "PATCH", {
+            maMoi: code,
             tonCu: row.ton,
             tonMoi: data.tonMoi,
             ghiChu: data.ghiChu || ""
         });
-    }, reload, "Đã cập nhật tồn kho", onError);
+        clearProductDeleted(result.maSP);
+        return result;
+    }, reload, "Đã cập nhật mã sản phẩm và tồn kho", onError);
 }
 
 export function editWarehouseEntry(row, reload, onError) {
@@ -445,8 +456,10 @@ export function deleteWarehouseEntry(row, kind, reload, onError) {
             ? "Ẩn sản phẩm " + item + " khỏi danh sách và tồn kho? Đơn hàng và lịch sử nhập xuất cũ vẫn được lưu."
             : "Xóa phiếu " + item + "? Số lượng tồn kho sẽ được tính lại; thao tác không thực hiện nếu làm tồn kho âm.";
         form.append(notice);
-    }, () => api(isProduct
-        ? "/api/san-pham/" + encodeURIComponent(row.maSP)
-        : "/api/kho/so/" + encodeURIComponent(row.id), { method: "DELETE" }),
-    reload, isProduct ? "Đã ẩn sản phẩm khỏi kho" : "Đã xóa phiếu kho", onError);
+    }, async () => {
+        await api(isProduct
+            ? "/api/san-pham/" + encodeURIComponent(row.maSP)
+            : "/api/kho/so/" + encodeURIComponent(row.id), { method: "DELETE" });
+        if (isProduct) markProductDeleted(row.maSP);
+    }, reload, isProduct ? "Đã ẩn sản phẩm khỏi kho" : "Đã xóa phiếu kho", onError);
 }
