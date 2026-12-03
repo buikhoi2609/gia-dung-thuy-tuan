@@ -59,9 +59,9 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261203-product-six-digits/);
-    assert.match(main, /modules\/data\.js\?v=20261203-product-six-digits/);
-    assert.match(data, /product-visibility\.js\?v=20261203-product-six-digits/);
+    assert.match(html, /js\/main\.js\?v=20261203-delete-stock-keep-ledger/);
+    assert.match(main, /modules\/data\.js\?v=20261203-delete-stock-keep-ledger/);
+    assert.match(data, /product-visibility\.js\?v=20261203-delete-stock-keep-ledger/);
 });
 
 test("browser deletion marker never hides an active product returned by SQL Server", () => {
@@ -79,8 +79,8 @@ test("delete flow and inventory edit use shared module and combined backend endp
     const { readFile } = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
-    assert.match(crud, /product-visibility\.js\?v=20261203-product-six-digits/);
-    assert.match(data, /product-visibility\.js\?v=20261203-product-six-digits/);
+    assert.match(crud, /product-visibility\.js\?v=20261203-delete-stock-keep-ledger/);
+    assert.match(data, /product-visibility\.js\?v=20261203-delete-stock-keep-ledger/);
     assert.match(crud, /markProductDeleted\(row\.maSP\)/);
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
@@ -142,4 +142,14 @@ test("new product form receives an auto-generated SP plus six-digit code", async
     assert.match(crud, /Mã sản phẩm \(SP \+ 6 số, tự động khi lưu\)/);
     assert.match(crud, /Tự động tạo SP######/);
     assert.match(crud, /readOnly: true/);
+});
+
+test("stock is deleted but archived import export ledger stays visible and read-only", async () => {
+    const {readFile} = await import("node:fs/promises");
+    const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
+    const kho = data.slice(data.indexOf("async function loadKho()"), data.indexOf("async function dashboard("));
+    assert.match(kho, /const inventory = stockRows\.filter\(visibleStockRow\)/);
+    assert.match(kho, /const entries = ledgerRows;/);
+    assert.match(kho, /entry\.daLuuTru \? " \(đã xóa\)" : ""/);
+    assert.match(kho, /!readOnly && !entry\.daLuuTru/);
 });
