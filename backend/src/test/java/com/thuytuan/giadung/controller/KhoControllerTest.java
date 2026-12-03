@@ -178,4 +178,38 @@ class KhoControllerTest {
         assertEquals("nhap", controller.so().get(0).get("loai"));
     }
 
+    @Test
+    void archivedProductLedgerRemainsVisibleAndCannotBeModified() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var product = new SanPham();
+        product.setMaSP("DELABCDEF1234567890");
+        product.setTenSP("Sản phẩm lịch sử");
+        product.setTrangThai("Đã xóa");
+        product.setSoLuongTon(0);
+        var receipt = new KhoSo();
+        org.springframework.test.util.ReflectionTestUtils.setField(receipt, "id", 57);
+        receipt.setSanPham(product);
+        receipt.setLoai("nhap");
+        receipt.setSoLuong(12);
+        receipt.setNgay(java.time.LocalDate.of(2026, 12, 3));
+        when(ledger.findAllByOrderByIdDesc()).thenReturn(java.util.List.of(receipt));
+        when(ledger.findById(57)).thenReturn(Optional.of(receipt));
+
+        var controller = new KhoController(products, ledger);
+        assertEquals(java.util.List.of(), controller.tonKho());
+        var history = controller.so();
+        assertEquals(1, history.size());
+        assertEquals(true, history.get(0).get("daLuuTru"));
+        assertEquals(12, history.get(0).get("soLuong"));
+        assertEquals("nhap", history.get(0).get("loai"));
+
+        var change = new KhoController.SuaPhieuDto();
+        change.loai = "nhap"; change.soLuong = 13;
+        assertThrows(ResponseStatusException.class, () -> controller.suaPhieu(57, change));
+        assertThrows(ResponseStatusException.class, () -> controller.xoaPhieu(57));
+        verify(ledger, never()).delete(any(KhoSo.class));
+        verify(ledger, never()).save(any(KhoSo.class));
+    }
+
 }
