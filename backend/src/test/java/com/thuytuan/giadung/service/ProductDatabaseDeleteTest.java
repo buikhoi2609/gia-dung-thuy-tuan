@@ -54,7 +54,7 @@ class ProductDatabaseDeleteTest {
     }
 
     @Test
-    void noOrdersWithStockHistoryArchivesProductAndPreservesLedger() {
+    void noOrdersWithStockHistoryArchivesAndZerosStockWithoutLosingLedger() {
         var db = mockDatabase();
         when(db.queryForObject(contains(" JOIN [dbo].[DonHang] AS d "), eq(Integer.class),
             eq("SP1"), eq("Hoàn tất"))).thenReturn(0);
@@ -66,8 +66,10 @@ class ProductDatabaseDeleteTest {
             eq(Integer.class), eq("SP1"))).thenReturn(0);
         when(db.queryForObject(eq("SELECT COUNT(*) FROM [dbo].[KhoSo] WHERE [MaSP] = ?"),
             eq(Integer.class), eq("SP1"))).thenReturn(2);
+        when(db.update(eq("UPDATE [dbo].[SanPham] SET [SoLuongTon] = 0 WHERE [MaSP] = ?"),
+            matches("DEL[A-F0-9]{16}"))).thenReturn(1);
         when(db.queryForObject(eq("SELECT [SoLuongTon] FROM [dbo].[SanPham] WHERE [MaSP] = ?"),
-            eq(Integer.class), eq("SP1"))).thenReturn(7);
+            eq(Integer.class), matches("DEL[A-F0-9]{16}"))).thenReturn(0);
         when(db.update(eq("UPDATE [dbo].[SanPham] SET [TrangThai] = ? WHERE [MaSP] = ?"),
             eq("Đã xóa"), eq("SP1"))).thenReturn(1);
         when(db.update(startsWith("INSERT INTO [dbo].[SanPham]"), any(Object[].class))).thenReturn(1);
@@ -78,29 +80,25 @@ class ProductDatabaseDeleteTest {
         verify(db).update(eq("UPDATE [dbo].[ChiTietDonHang] SET [MaSP] = ? WHERE [MaSP] = ?"),
             matches("DEL[A-F0-9]{16}"), eq("SP1"));
         verify(db).update(startsWith("INSERT INTO [dbo].[SanPham]"), any(Object[].class));
+        verify(db).update(eq("UPDATE [dbo].[SanPham] SET [SoLuongTon] = 0 WHERE [MaSP] = ?"),
+            matches("DEL[A-F0-9]{16}"));
     }
 
     @Test
-    void noOrdersWithPositiveStockStillArchivesEvenWithoutLedger() {
+    void noOrdersAndNoWarehouseHistoryDeletesProductEvenIfStockIsPositive() {
         var db = mockDatabase();
         when(db.queryForObject(contains(" JOIN [dbo].[DonHang] AS d "), eq(Integer.class),
             eq("SP1"), eq("Hoàn tất"))).thenReturn(0);
         when(db.queryForObject(eq("SELECT COUNT(*) FROM [dbo].[SanPham] WHERE [MaSP] = ?"),
             eq(Integer.class), eq("SP1"))).thenReturn(1, 0);
-        when(db.queryForObject(eq("SELECT COUNT(*) FROM [dbo].[SanPham] WHERE [MaSP] = ?"),
-            eq(Integer.class), matches("DEL[A-F0-9]{16}"))).thenReturn(0, 0, 1);
         when(db.queryForObject(eq("SELECT COUNT(*) FROM [dbo].[ChiTietDonHang] WHERE [MaSP] = ?"),
             eq(Integer.class), eq("SP1"))).thenReturn(0);
         when(db.queryForObject(eq("SELECT COUNT(*) FROM [dbo].[KhoSo] WHERE [MaSP] = ?"),
             eq(Integer.class), eq("SP1"))).thenReturn(0);
-        when(db.queryForObject(eq("SELECT [SoLuongTon] FROM [dbo].[SanPham] WHERE [MaSP] = ?"),
-            eq(Integer.class), eq("SP1"))).thenReturn(7);
-        when(db.update(eq("UPDATE [dbo].[SanPham] SET [TrangThai] = ? WHERE [MaSP] = ?"),
-            eq("Đã xóa"), eq("SP1"))).thenReturn(1);
-        when(db.update(startsWith("INSERT INTO [dbo].[SanPham]"), any(Object[].class))).thenReturn(1);
-
-        assertEquals("archived", new CodeRenameService(db).deleteProductInDatabase("SP1"));
-        verify(db).update(startsWith("INSERT INTO [dbo].[SanPham]"), any(Object[].class));
+        when(db.update(eq("DELETE FROM [dbo].[SanPham] WHERE [MaSP] = ?"), eq("SP1")))
+            .thenReturn(1);
+        assertEquals("deleted", new CodeRenameService(db).deleteProductInDatabase("SP1"));
+        verify(db, never()).update(startsWith("INSERT INTO [dbo].[SanPham]"), any(Object[].class));
     }
 
     @Test
