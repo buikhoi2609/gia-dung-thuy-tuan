@@ -165,7 +165,9 @@ class KhoControllerTest {
         var second = new SanPham(); second.setMaSP("SP003"); second.setTenSP("Quạt điện");
         second.setSoLuongTon(3); second.setTrangThai("Đang kinh doanh");
         when(products.findAll()).thenReturn(java.util.List.of(first, second));
-        var receipt = new KhoSo(); receipt.setSanPham(first); receipt.setLoai("nhap"); receipt.setSoLuong(7);
+        var receipt = new KhoSo();
+        org.springframework.test.util.ReflectionTestUtils.setField(receipt, "id", 41);
+        receipt.setSanPham(first); receipt.setLoai("nhap"); receipt.setSoLuong(7);
         receipt.setNgay(java.time.LocalDate.of(2026, 12, 3));
         when(ledger.findAllByOrderByIdDesc()).thenReturn(java.util.List.of(receipt));
 
