@@ -137,7 +137,7 @@ class SanPhamStockEditTest {
         var api = new SanPhamController(products, categories,
             mock(NhaCungCapRepository.class, withSettings().mockMaker(MockMakers.PROXY)), renamer, ledger);
         var dto = new SanPhamController.SanPhamDto();
-        dto.maSP = " "; dto.maDM = "DM01"; dto.tenSP = "Test";
+        dto.maSP = "INVALID"; dto.maDM = "DM01"; dto.tenSP = "Test";
         assertThrows(ResponseStatusException.class, () -> api.create(dto));
         verifyNoInteractions(renamer);
         verify(products, never()).save(any(SanPham.class));
