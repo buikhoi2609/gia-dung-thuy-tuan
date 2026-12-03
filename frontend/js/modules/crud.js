@@ -364,7 +364,9 @@ async function showEmployee(resource, row) {
     $("btnSave").style.display = "none";
 }
 
-const productDeletionMessage = () => "Đã xóa sản phẩm khỏi SQL Server và giao diện";
+const productDeletionMessage = result => result?.mode === "deleted"
+    ? "Đã xóa sản phẩm khỏi SQL Server và giao diện"
+    : "Đã ẩn sản phẩm khỏi bảng; dữ liệu đơn hàng và sổ kho liên quan được giữ trong SQL Server";
 
 export function rowActions(cell, id, row, reload, onError) {
     const resource = resources[id];
