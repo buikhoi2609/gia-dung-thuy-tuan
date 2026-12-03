@@ -12,7 +12,7 @@ import { initAuth } from "./modules/auth.js";
 import { initModal } from "./components/modal.js";
 import { toast } from "./components/toast.js";
 
-import { initData } from "./modules/data.js?v=20261203-no-customer-delete";
+import { initData } from "./modules/data.js?v=20261203-visible-sql-rows";
 
 // Khởi tạo giao diện đăng nhập
 async function initApp() {
