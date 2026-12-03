@@ -1,11 +1,11 @@
-import { rowsForOrders } from "../utils/order-rows.js?v=20261203-no-customer-delete";
+import { rowsForOrders } from "../utils/order-rows.js?v=20261203-visible-sql-rows";
 import { productImage } from "../components/product-image.js";
-import { bindMutations, resources, rowActions, editWarehouseEntry, deleteWarehouseEntry, editInventoryStock } from "./crud.js?v=20261203-no-customer-delete";
+import { bindMutations, resources, rowActions, editWarehouseEntry, deleteWarehouseEntry, editInventoryStock } from "./crud.js?v=20261203-visible-sql-rows";
 import { api } from "../service/api.js";
 import { bars } from "../components/chart.js";
 import { fmt } from "../utils/format.js";
 import { $, V, nvN, supplierCode } from "../utils/helpers.js";
-import { visibleProduct, visibleStockRow } from "../utils/product-visibility.js?v=20261203-no-customer-delete";
+import { visibleProduct, visibleStockRow } from "../utils/product-visibility.js?v=20261203-visible-sql-rows";
 import { inventoryTypeLabel } from "../utils/inventory-labels.js";
 
 let refresh;
