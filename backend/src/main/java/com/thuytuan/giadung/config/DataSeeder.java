@@ -55,9 +55,8 @@ public class DataSeeder {
                 sups.save(mkncc("NCC02","Cty TNHH Senko Việt Nam","02839781234","sales@senko.com.vn","KCN Tân Tạo, TP.HCM"));
                 sups.save(mkncc("NCC03","NPP Kangaroo Miền Bắc","0987654321","pp@kangaroo.vn","Cầu Giấy, Hà Nội"));
             }
-            // Retire only these exact demo catalog items. Keep historic orders and stock records.
-            archiveDemoProduct(prods, "SP001", "Nồi cơm điện Sharp 1.8L");
-            archiveDemoProduct(prods, "SP003", "Quạt đứng Senko 65W");
+            // Existing product data must never be mutated by the startup seeder.
+            // Users may legitimately recreate SP001 or SP003.
             if (prods.count() == 0) {
                 DanhMuc d1 = cats.findById("DM01").orElse(null);
                 DanhMuc d2 = cats.findById("DM02").orElse(null);
@@ -75,14 +74,6 @@ public class DataSeeder {
                 prods.save(mksp("SP010","Bộ nồi inox 5 đáy Sunhouse",d4,"Bộ",890000,1290000,14,"🍲", sunhouse));
             }
         };
-    }
-    private void archiveDemoProduct(SanPhamRepository products, String id, String expectedName) {
-        products.findById(id).ifPresent(product -> {
-            if (expectedName.equals(product.getTenSP()) && !"Đã xóa".equals(product.getTrangThai())) {
-                product.setTrangThai("Đã xóa");
-                products.save(product);
-            }
-        });
     }
     private NhanVien mknv(String id, String ten, String sdt, String mail, String dc, String cv, String user){
         NhanVien n = new NhanVien();
