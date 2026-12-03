@@ -486,12 +486,16 @@ export function editWarehouseEntry(row, reload, onError) {
 
 export function deleteWarehouseEntry(row, kind, reload, onError) {
     const isProduct = kind === "product";
+    if (!isProduct && !["nhap", "xuat"].includes(row.loai)) {
+        onError(new Error("Không thể xóa phiếu bán hàng hoặc loại phiếu không hợp lệ"));
+        return;
+    }
     const item = isProduct ? row.maSP + " · " + row.tenSP : row.tenSP + " (" + row.ngay + ")";
     dialog(isProduct ? "Xóa khỏi tồn kho" : "Xóa phiếu nhập / xuất kho", "Xóa", form => {
         const notice = document.createElement("p");
         notice.textContent = isProduct
             ? "Xóa sản phẩm " + item + " khỏi SQL Server? Nếu có đơn hàng hoặc phiếu kho, hệ thống sẽ lưu trữ sản phẩm để bảo vệ lịch sử."
-            : "Xóa phiếu " + item + "? Số lượng tồn kho sẽ được tính lại; thao tác không thực hiện nếu làm tồn kho âm.";
+            : "Xóa phiếu " + item + "? Phiếu sẽ bị xóa vĩnh viễn khỏi cơ sở dữ liệu và tồn kho sẽ được cập nhật; thao tác không thực hiện nếu làm tồn kho âm.";
         form.append(notice);
     }, async () => {
         const result = await api(isProduct

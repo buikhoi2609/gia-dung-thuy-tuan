@@ -163,7 +163,7 @@ public class KhoController {
 
     @DeleteMapping("/so/{id}")
     @Transactional
-    public void xoaPhieu(@PathVariable Integer id) {
+    public Map<String, Object> xoaPhieu(@PathVariable Integer id) {
         KhoSo record = ledger.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu kho"));
         if (!"nhap".equals(record.getLoai()) && !"xuat".equals(record.getLoai()))
@@ -178,6 +178,8 @@ public class KhoController {
         product.setSoLuongTon((int) newStock);
         prods.save(product);
         ledger.delete(record);
+        ledger.flush();
+        return Map.of("id", id, "maSP", product.getMaSP(), "tonMoi", newStock);
     }
 
     @GetMapping("/so")

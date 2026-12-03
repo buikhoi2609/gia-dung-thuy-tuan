@@ -117,7 +117,8 @@ async function loadDH() {
 }
 
 async function loadKho() {
-    const inventory = (await api("/api/kho/ton-kho")).filter(visibleStockRow);
+    const [stockRows, ledgerRows] = await Promise.all([api("/api/kho/ton-kho"), api("/api/kho/so")]);
+    const inventory = stockRows.filter(visibleStockRow);
     const inventoryBody = $("bKho");
     inventoryBody.replaceChildren();
     for (const product of inventory) {
@@ -142,7 +143,7 @@ async function loadKho() {
             actions.append(del);
         }
     }
-    const entries = (await api("/api/kho/so")).filter(visibleStockRow);
+    const entries = ledgerRows.filter(visibleStockRow);
     const body = $("bSo");
     body.replaceChildren();
     for (const entry of entries) {
@@ -151,7 +152,7 @@ async function loadKho() {
             tr.insertCell().textContent = value ?? "";
         }
         const actions = tr.insertCell();
-        if (!readOnly && entry.loai !== "ban") {
+        if (!readOnly && ["nhap", "xuat"].includes(entry.loai)) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn bg sm";

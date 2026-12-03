@@ -66,8 +66,9 @@ class KhoControllerTest {
         receipt.setLoai("nhap");
         receipt.setSoLuong(4);
         when(ledger.findById(10)).thenReturn(Optional.of(receipt));
-        controller.xoaPhieu(10);
+        assertEquals(5L, controller.xoaPhieu(10).get("tonMoi"));
         assertEquals(5, product.getSoLuongTon());
+        verify(ledger).flush();
         verify(ledger).delete(receipt);
 
         product.setSoLuongTon(2);
@@ -89,8 +90,9 @@ class KhoControllerTest {
         record.setLoai("xuat");
         record.setSoLuong(3);
         when(ledger.findById(20)).thenReturn(Optional.of(record));
-        controller.xoaPhieu(20);
+        assertEquals(10L, controller.xoaPhieu(20).get("tonMoi"));
         assertEquals(10, product.getSoLuongTon());
+        verify(ledger).flush();
 
         record.setLoai("ban");
         assertThrows(ResponseStatusException.class, () -> controller.xoaPhieu(20));
