@@ -46,6 +46,8 @@ public class KhoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "So luong nhap >= 1");
         SanPham p = prods.findById(d.maSP)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "SP khong ton tai"));
+        if (!ProductStatus.isVisible(p.getMaSP(), p.getTrangThai()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Sản phẩm đã xóa không được nhập xuất kho");
         p.setSoLuongTon(p.getSoLuongTon() + d.soLuong);
         prods.save(p);
         KhoSo k = new KhoSo();
@@ -69,6 +71,8 @@ public class KhoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng xuất phải lớn hơn 0");
         SanPham product = prods.findById(dto.maSP)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sản phẩm không tồn tại"));
+        if (!ProductStatus.isVisible(product.getMaSP(), product.getTrangThai()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Sản phẩm đã xóa không được nhập xuất kho");
         if (product.getSoLuongTon() < dto.soLuong)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng xuất vượt tồn kho");
         product.setSoLuongTon(product.getSoLuongTon() - dto.soLuong);
@@ -133,6 +137,9 @@ public class KhoController {
     public Map<String, Object> suaPhieu(@PathVariable Integer id, @RequestBody SuaPhieuDto dto) {
         KhoSo record = ledger.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu kho"));
+        if (!ProductStatus.isVisible(record.getSanPham().getMaSP(), record.getSanPham().getTrangThai()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Phiếu kho lịch sử của sản phẩm đã xóa chỉ được xem, không thể sửa hoặc xóa");
         if (!"nhap".equals(record.getLoai()) && !"xuat".equals(record.getLoai()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phiếu bán hàng phải sửa từ đơn hàng");
         if (dto.maSP != null && !record.getSanPham().getMaSP().equals(dto.maSP))
@@ -166,6 +173,9 @@ public class KhoController {
     public Map<String, Object> xoaPhieu(@PathVariable Integer id) {
         KhoSo record = ledger.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu kho"));
+        if (!ProductStatus.isVisible(record.getSanPham().getMaSP(), record.getSanPham().getTrangThai()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Phiếu kho lịch sử của sản phẩm đã xóa chỉ được xem, không thể sửa hoặc xóa");
         if ("ban".equals(record.getLoai())) {
             SanPham product = record.getSanPham();
             ledger.delete(record);
@@ -192,11 +202,15 @@ public class KhoController {
         // so nhap - xuat kho
         List<Map<String,Object>> out = new ArrayList<>();
         for (KhoSo k : ledger.findAllByOrderByIdDesc()) {
-            if (!ProductStatus.isVisible(k.getSanPham().getMaSP(), k.getSanPham().getTrangThai())) continue;
+            // Historical receipts/exports stay visible after the product and
+            // its stock have been deleted from the active catalogue.
+            boolean archived = !ProductStatus.isVisible(
+                k.getSanPham().getMaSP(), k.getSanPham().getTrangThai());
             out.add(Map.of("id", k.getId(), "maSP", k.getSanPham().getMaSP(),
                 "tenSP", k.getSanPham().getTenSP(), "ngay", String.valueOf(k.getNgay()),
                 "loai", k.getLoai(), "soLuong", k.getSoLuong(),
-                "ghiChu", k.getGhiChu() == null ? "" : k.getGhiChu()));
+                "ghiChu", k.getGhiChu() == null ? "" : k.getGhiChu(),
+                "daLuuTru", archived));
         }
         return out;
     }
