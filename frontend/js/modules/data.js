@@ -17,6 +17,14 @@ async function loadTable(id, path, columns) {
     const rows = id === "bSP" ? received.filter(visibleProduct) : received;
     const body = $(id);
     body.replaceChildren();
+    if (!rows.length) {
+        const empty = body.insertRow().insertCell();
+        empty.colSpan = columns.length + (resources[id] ? 1 : 0);
+        empty.textContent = id === "bSP"
+            ? "Chưa có sản phẩm đang hoạt động. Kiểm tra trạng thái trong SQL Server hoặc tạo sản phẩm mới."
+            : "Chưa có dữ liệu.";
+        return;
+    }
     for (const row of rows) {
         const tr = body.insertRow();
         for (const column of columns) {
@@ -117,7 +125,9 @@ async function loadDH() {
 }
 
 async function loadKho() {
-    const [stockRows, ledgerRows] = await Promise.all([api("/api/kho/ton-kho"), api("/api/kho/so")]);
+    // Render stock as soon as its API succeeds. A failing ledger endpoint
+    // must not blank the product stock table.
+    const stockRows = await api("/api/kho/ton-kho");
     const inventory = stockRows.filter(visibleStockRow);
     const inventoryBody = $("bKho");
     inventoryBody.replaceChildren();
@@ -143,6 +153,12 @@ async function loadKho() {
             actions.append(del);
         }
     }
+    if (!inventory.length) {
+        const message = inventoryBody.insertRow().insertCell();
+        message.colSpan = 5;
+        message.textContent = "Chưa có sản phẩm đang hoạt động trong kho. Kiểm tra trạng thái sản phẩm và kết nối SQL Server.";
+    }
+    const ledgerRows = await api("/api/kho/so");
     const entries = ledgerRows.filter(visibleStockRow);
     const body = $("bSo");
     body.replaceChildren();
@@ -167,6 +183,11 @@ async function loadKho() {
             del.onclick = () => deleteWarehouseEntry(entry, "ledger", () => refresh("bKho"), handleError);
             actions.append(del);
         }
+    }
+    if (!entries.length) {
+        const message = body.insertRow().insertCell();
+        message.colSpan = 6;
+        message.textContent = "Chưa có phiếu nhập – xuất kho cho sản phẩm đang hoạt động.";
     }
 }
 
@@ -252,7 +273,9 @@ export function initData(isAdmin, onError, viewer = false) {
         bindMutations(isAdmin, refresh, onError);
     }
 
-    const requests = [loadCategories(), loadNCC(), loadKho(), loadDH(), dashboard(year)];
+    // Load product list independently of category loading; if the category
+    // endpoint fails, the saved products still receive their own request.
+    const requests = [loadSP(), loadCategories(), loadNCC(), loadKho(), loadDH(), dashboard(year)];
     if (isAdmin) requests.push(loadNV(), loadTK());
     requests.forEach(request => request.catch(onError));
 }
