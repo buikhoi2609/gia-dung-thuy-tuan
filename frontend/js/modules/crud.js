@@ -5,7 +5,7 @@ import { ME } from "../config/config.js";
 import { openModal, closeModal } from "../components/modal.js";
 import { toast } from "../components/toast.js";
 import { $, supplierCode } from "../utils/helpers.js";
-import { markProductDeleted, clearProductDeleted } from "../utils/product-visibility.js?v=20261203-product-six-digits";
+import { markProductDeleted, clearProductDeleted } from "../utils/product-visibility.js?v=20261203-delete-stock-keep-ledger";
 
 const text = (name, label, maxLength, required = false, value = "") =>
     ({ name, label, maxLength, required, value });
