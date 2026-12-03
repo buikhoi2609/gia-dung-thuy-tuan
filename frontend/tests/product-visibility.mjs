@@ -107,7 +107,7 @@ test("order deletion warns about archived revenue and prevents early product del
     const {readFile} = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     assert.match(crud, /Doanh thu đã hoàn tất sẽ được giữ lại/);
-    assert.match(crud, /Sản phẩm thuộc đơn chưa hoàn tất sẽ không được xóa/);
+    assert.match(crud, /Đơn hàng chưa hoàn tất sẽ chặn xóa/);
 });
 
 test("create-order form offers only in-stock products and limits ordered quantity", async () => {
