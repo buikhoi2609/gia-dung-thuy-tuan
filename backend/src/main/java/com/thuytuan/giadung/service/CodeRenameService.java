@@ -158,8 +158,8 @@ public class CodeRenameService {
         }
 
         // A hard delete would break foreign keys or destroy sales/stock records.
-        archiveAndReleaseProductCode(code);
-        return "archived";
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+            "Sản phẩm còn liên kết với chi tiết đơn hàng hoặc sổ kho. Hãy xử lý dữ liệu liên quan trước khi xóa.");
     }
 
     /**

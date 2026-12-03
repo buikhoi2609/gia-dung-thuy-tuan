@@ -166,9 +166,14 @@ public class KhoController {
     public Map<String, Object> xoaPhieu(@PathVariable Integer id) {
         KhoSo record = ledger.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu kho"));
+        if ("ban".equals(record.getLoai())) {
+            SanPham product = record.getSanPham();
+            ledger.delete(record);
+            ledger.flush();
+            return Map.of("id", id, "maSP", product.getMaSP(), "tonMoi", (long) product.getSoLuongTon());
+        }
         if (!"nhap".equals(record.getLoai()) && !"xuat".equals(record.getLoai()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Không thể xóa phiếu bán hàng, hãy quản lý qua đơn hàng");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại phiếu không hợp lệ");
         SanPham product = record.getSanPham();
         long newStock = product.getSoLuongTon()
             + ("nhap".equals(record.getLoai()) ? -(long) record.getSoLuong() : (long) record.getSoLuong());

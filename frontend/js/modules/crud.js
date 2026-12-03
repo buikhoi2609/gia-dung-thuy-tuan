@@ -364,9 +364,7 @@ async function showEmployee(resource, row) {
     $("btnSave").style.display = "none";
 }
 
-const productDeletionMessage = result => result?.mode === "deleted"
-    ? "Đã xóa sản phẩm khỏi SQL Server và giao diện"
-    : "Đã ẩn sản phẩm; dữ liệu đơn hàng và sổ kho được giữ trong SQL Server";
+const productDeletionMessage = () => "Đã xóa sản phẩm khỏi SQL Server và giao diện";
 
 export function rowActions(cell, id, row, reload, onError) {
     const resource = resources[id];
@@ -376,7 +374,6 @@ export function rowActions(cell, id, row, reload, onError) {
         cell.append(" ");
     }
     button(cell, id === "bDH" ? "Đổi trạng thái" : "Sửa", () => edit(resource, row, reload, onError), onError);
-    if (id === "bKH") return; // Customer management here allows editing, not deletion.
     cell.append(" ");
     button(cell, "Xóa", () => dialog("Xóa " + resource.label, "Xóa", form => {
         const note = document.createElement("p");
@@ -486,16 +483,16 @@ export function editWarehouseEntry(row, reload, onError) {
 
 export function deleteWarehouseEntry(row, kind, reload, onError) {
     const isProduct = kind === "product";
-    if (!isProduct && !["nhap", "xuat"].includes(row.loai)) {
-        onError(new Error("Không thể xóa phiếu bán hàng hoặc loại phiếu không hợp lệ"));
+    if (!isProduct && !["nhap", "xuat", "ban"].includes(row.loai)) {
+        onError(new Error("Loại phiếu không hợp lệ"));
         return;
     }
     const item = isProduct ? row.maSP + " · " + row.tenSP : row.tenSP + " (" + row.ngay + ")";
     dialog(isProduct ? "Xóa khỏi tồn kho" : "Xóa phiếu nhập / xuất kho", "Xóa", form => {
         const notice = document.createElement("p");
         notice.textContent = isProduct
-            ? "Xóa sản phẩm " + item + " khỏi SQL Server? Nếu có đơn hàng hoặc phiếu kho, hệ thống sẽ lưu trữ sản phẩm để bảo vệ lịch sử."
-            : "Xóa phiếu " + item + "? Phiếu sẽ bị xóa vĩnh viễn khỏi cơ sở dữ liệu và tồn kho sẽ được cập nhật; thao tác không thực hiện nếu làm tồn kho âm.";
+            ? "Xóa sản phẩm " + item + " khỏi SQL Server? Nếu còn đơn hàng hoặc phiếu kho liên quan, hệ thống sẽ từ chối xóa."
+            : row.loai === "ban" ? "Xóa bản ghi bán hàng " + item + "? Không thay đổi tồn kho hoặc doanh thu." : "Xóa phiếu " + item + "? Phiếu sẽ bị xóa vĩnh viễn khỏi cơ sở dữ liệu và tồn kho sẽ được cập nhật; thao tác không thực hiện nếu làm tồn kho âm.";
         form.append(notice);
     }, async () => {
         const result = await api(isProduct

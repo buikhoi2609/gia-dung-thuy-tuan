@@ -78,7 +78,7 @@ class KhoControllerTest {
     }
 
     @Test
-    void deletingExportsRestoresStockButSalesRecordsAreProtected() {
+    void deletingExportsRestoresStockButDeletingSalesHistoryDoesNot() {
         var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
         var controller = new KhoController(products, ledger);
@@ -95,8 +95,9 @@ class KhoControllerTest {
         verify(ledger).flush();
 
         record.setLoai("ban");
-        assertThrows(ResponseStatusException.class, () -> controller.xoaPhieu(20));
-        verify(ledger, times(1)).delete(record);
+        assertEquals(10L, controller.xoaPhieu(20).get("tonMoi"));
+        assertEquals(10, product.getSoLuongTon());
+        verify(ledger, times(2)).delete(record);
     }
 
     @Test

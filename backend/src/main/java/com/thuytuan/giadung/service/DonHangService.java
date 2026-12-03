@@ -196,6 +196,9 @@ public class DonHangService {
         }
         // Delete the order and its detail rows only. Customers are independent
         // records and remain available for future orders.
+        dh.getChiTiet().clear();
+        orders.flush();
         orders.delete(dh);
+        orders.flush();
     }
 }

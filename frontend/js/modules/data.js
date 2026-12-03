@@ -152,13 +152,13 @@ async function loadKho() {
             tr.insertCell().textContent = value ?? "";
         }
         const actions = tr.insertCell();
-        if (!readOnly && ["nhap", "xuat"].includes(entry.loai)) {
+        if (!readOnly && ["nhap", "xuat", "ban"].includes(entry.loai)) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn bg sm";
             button.textContent = "Sửa";
             button.onclick = () => editWarehouseEntry(entry, () => refresh("bKho"), handleError);
-            actions.append(button);
+            if (entry.loai !== "ban") actions.append(button);
             const del = document.createElement("button");
             del.type = "button";
             del.className = "btn bg sm";

@@ -231,6 +231,8 @@ class DonHangServiceTest {
             && saved.getNgayDatHang().equals(LocalDate.of(2026, 12, 3))
             && saved.getTongTien().compareTo(BigDecimal.valueOf(15000)) == 0));
         verify(orders).delete(order);
+        assertTrue(order.getChiTiet().isEmpty());
+        verify(orders, times(2)).flush();
         verify(products, never()).save(any(SanPham.class));
         assertEquals(4, product.getSoLuongTon());
     }
