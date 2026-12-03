@@ -370,7 +370,7 @@ async function showEmployee(resource, row) {
 
 const productDeletionMessage = result => result?.mode === "deleted"
     ? "Đã xóa sản phẩm khỏi SQL Server và giao diện"
-    : "Đã ẩn sản phẩm khỏi bảng; dữ liệu đơn hàng và sổ kho liên quan được giữ trong SQL Server";
+    : "Đã xóa sản phẩm và tồn kho; chỉ giữ lịch sử nhập – xuất và đơn hàng đã hoàn tất";
 
 export function rowActions(cell, id, row, reload, onError) {
     const resource = resources[id];
@@ -390,7 +390,7 @@ export function rowActions(cell, id, row, reload, onError) {
                     ? "Doanh thu đã hoàn tất sẽ được giữ lại trong báo cáo; số lượng hàng đã bán không được hoàn kho."
                     : "Nếu đơn đã trừ kho nhưng chưa hoàn tất, hàng sẽ được hoàn lại; đơn chưa hoàn tất không được tính doanh thu.")
             : id === "bSP"
-                ? "Xóa sản phẩm " + row.maSP + "? Sản phẩm thuộc đơn chưa hoàn tất sẽ không được xóa."
+                ? "Xóa sản phẩm " + row.maSP + " và số lượng tồn kho? Lịch sử nhập – xuất vẫn được giữ. Đơn hàng chưa hoàn tất sẽ chặn xóa."
                 : "Bạn có chắc muốn xóa " + row[resource.key] + "?";
         form.append(note);
     }, async () => {
