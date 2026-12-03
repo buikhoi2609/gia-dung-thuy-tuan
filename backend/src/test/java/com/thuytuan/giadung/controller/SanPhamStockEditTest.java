@@ -167,4 +167,16 @@ class SanPhamStockEditTest {
             mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS))).all(null, null, null));
     }
 
+    @Test
+    void storedActiveProductsWithPreviouslyRetiredCodesAppearInCatalog() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var first = new SanPham(); first.setMaSP("SP001"); first.setTrangThai("Đang kinh doanh");
+        var second = new SanPham(); second.setMaSP("SP003"); second.setTrangThai("Đang kinh doanh");
+        when(products.findAll()).thenReturn(List.of(first, second));
+        var api = controller(products,
+            mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY)),
+            mock(CodeRenameService.class, withSettings().mockMaker(MockMakers.SUBCLASS)));
+        assertEquals(List.of(first, second), api.all(null, null, null));
+    }
+
 }
