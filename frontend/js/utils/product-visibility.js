@@ -1,8 +1,6 @@
-// SP001 and SP003 are retired demo items. Retain their historical database rows.
-const removedDemoCodes = new Set(["SP001", "SP003"]);
-
+// Only actual archived products should be hidden. Codes SP001/SP003 may be
+// legitimately reused; never blacklist customer-created product IDs.
 export function isDeletedProductStatus(value) {
-    // SQL Server and old API versions may return padded or decomposed Unicode text.
     const normalized = String(value ?? "")
         .normalize("NFC")
         .replace(/[\u200B-\u200D\uFEFF]/g, "")
@@ -12,41 +10,20 @@ export function isDeletedProductStatus(value) {
 }
 
 export function isRemovedCode(value) {
-    const code = String(value ?? "").trim().toUpperCase();
-    return removedDemoCodes.has(code) || /^DEL[0-9A-F]{16}$/.test(code);
+    return /^DEL[0-9A-F]{16}$/i.test(String(value ?? "").trim());
 }
 
-
-// Hide a successfully deleted product in the current browser tab even if a
-// concurrently running list request returns a snapshot taken before deletion.
-const deletedInSession = new Set();
-const sessionKey = "giadung_deleted_products";
-try {
-    for (const id of JSON.parse(globalThis.sessionStorage?.getItem(sessionKey) || "[]")) {
-        if (typeof id === "string") deletedInSession.add(id);
-    }
-} catch {
-    // Session storage may be restricted; in-memory filtering still works.
-}
-export function markProductDeleted(id) {
-    const key = String(id ?? "").trim().toUpperCase();
-    if (!key) return;
-    deletedInSession.add(key);
-    try { globalThis.sessionStorage?.setItem(sessionKey, JSON.stringify([...deletedInSession])); }
-    catch { /* storage unavailable */ }
-}
-export function clearProductDeleted(id) {
-    deletedInSession.delete(String(id ?? "").trim().toUpperCase());
-    try { globalThis.sessionStorage?.setItem(sessionKey, JSON.stringify([...deletedInSession])); }
-    catch { /* storage unavailable */ }
-}
+// Kept for compatibility with CRUD imports. Never cache deletions in the
+// browser: SQL Server is the authority, and a reused code must reappear.
+export function markProductDeleted(_id) {}
+export function clearProductDeleted(_id) {}
 
 export function visibleProduct(product) {
-    return Boolean(product) && !isRemovedCode(product.maSP) && !deletedInSession.has(String(product.maSP ?? '').trim().toUpperCase())
+    return Boolean(product) && !isRemovedCode(product.maSP)
         && !isDeletedProductStatus(product.trangThai);
 }
 
 export function visibleStockRow(row) {
-    return Boolean(row) && !isRemovedCode(row.maSP) && !deletedInSession.has(String(row.maSP ?? '').trim().toUpperCase())
+    return Boolean(row) && !isRemovedCode(row.maSP)
         && !isDeletedProductStatus(row.trangThai);
 }
