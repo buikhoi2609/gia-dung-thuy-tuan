@@ -143,19 +143,8 @@ public class CodeRenameService {
                 + " WHERE " + stockHistory.column("MaSP") + " = ?",
             Integer.class, code);
 
-        // Keep current inventory quantities and warehouse records even when
-        // the product has never appeared on an order. Archiving retains the
-        // SQL product row under a private key and repoints foreign keys.
-        Integer stockQuantity = jdbc.queryForObject(
-            "SELECT " + product.column("SoLuongTon") + " FROM " + table
-                + " WHERE " + key + " = ?", Integer.class, code);
-        if (stockQuantity == null)
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Không đọc được tồn kho sản phẩm trong SQL Server");
-
-        if (Integer.valueOf(0).equals(orderCount)
-                && Integer.valueOf(0).equals(historyCount)
-                && stockQuantity == 0) {
+        // No references: hard-delete regardless of remaining stock.
+        if (Integer.valueOf(0).equals(orderCount) && Integer.valueOf(0).equals(historyCount)) {
             int deleted = jdbc.update("DELETE FROM " + table + " WHERE " + key + " = ?", code);
             if (deleted != 1)
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -169,9 +158,20 @@ public class CodeRenameService {
             return "deleted";
         }
 
-        // Referenced products or products with remaining stock are archived,
-        // not hard-deleted. Keep their warehouse quantity and all ledger rows.
-        archiveAndReleaseProductCode(code);
+        // Historical records require the referenced product key to remain.
+        // Keep order and warehouse history, but remove current stock.
+        String archivedCode = archiveAndReleaseProductCode(code);
+        int zeroed = jdbc.update("UPDATE " + table + " SET " + product.column("SoLuongTon")
+            + " = 0 WHERE " + key + " = ?", archivedCode);
+        if (zeroed != 1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Không xóa được tồn kho của sản phẩm lưu trữ; giao dịch sẽ được hoàn tác");
+        Integer remainingStock = jdbc.queryForObject(
+            "SELECT " + product.column("SoLuongTon") + " FROM " + table
+                + " WHERE " + key + " = ?", Integer.class, archivedCode);
+        if (!Integer.valueOf(0).equals(remainingStock))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Tồn kho vẫn còn trong SQL Server; giao dịch sẽ được hoàn tác");
         return "archived";
     }
 
@@ -184,7 +184,7 @@ public class CodeRenameService {
      * JDBC primary-key rename (which could otherwise flush a stale entity).
      */
     @Transactional
-    public void archiveAndReleaseProductCode(String code) {
+    public String archiveAndReleaseProductCode(String code) {
         if (code == null || code.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm không hợp lệ");
 
@@ -227,6 +227,7 @@ public class CodeRenameService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Xóa sản phẩm chưa được xác nhận trong SQL Server; dữ liệu đã được hoàn tác.");
         }
+        return archiveId;
     }
 
     /**
