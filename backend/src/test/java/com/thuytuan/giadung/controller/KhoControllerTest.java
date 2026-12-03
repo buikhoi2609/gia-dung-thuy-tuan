@@ -156,4 +156,24 @@ class KhoControllerTest {
         assertEquals(5, product.getSoLuongTon());
     }
 
+    @Test
+    void activeSavedProductsAndWarehouseTransactionsAppearInBothLists() {
+        var products = mock(SanPhamRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var ledger = mock(KhoSoRepository.class, withSettings().mockMaker(MockMakers.PROXY));
+        var first = new SanPham(); first.setMaSP("SP001"); first.setTenSP("Nồi cơm điện");
+        first.setSoLuongTon(7); first.setTrangThai("Đang kinh doanh");
+        var second = new SanPham(); second.setMaSP("SP003"); second.setTenSP("Quạt điện");
+        second.setSoLuongTon(3); second.setTrangThai("Đang kinh doanh");
+        when(products.findAll()).thenReturn(java.util.List.of(first, second));
+        var receipt = new KhoSo(); receipt.setSanPham(first); receipt.setLoai("nhap"); receipt.setSoLuong(7);
+        receipt.setNgay(java.time.LocalDate.of(2026, 12, 3));
+        when(ledger.findAllByOrderByIdDesc()).thenReturn(java.util.List.of(receipt));
+
+        var controller = new KhoController(products, ledger);
+        assertEquals(java.util.List.of("SP001", "SP003"), controller.tonKho().stream()
+            .map(row -> row.get("maSP")).toList());
+        assertEquals("SP001", controller.so().get(0).get("maSP"));
+        assertEquals("nhap", controller.so().get(0).get("loai"));
+    }
+
 }
