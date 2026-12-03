@@ -12,7 +12,7 @@ test("archive product IDs are hidden regardless of returned status", () => {
     assert.equal(visibleProduct({maSP:"SP900", trangThai:"Đang kinh doanh"}), true);
 });
 
-test("removed demo products are not displayed even when the API still returns them", () => {
+test("archived demo rows stay hidden but reused active IDs appear", () => {
     const products = [
         { maSP: "FD02", tenSP: "Máy giặt", trangThai: "Đang kinh doanh" },
         { maSP: "SP001", tenSP: "Nồi cơm điện Sharp 1.8L", trangThai: "Đã xóa" },
@@ -20,22 +20,22 @@ test("removed demo products are not displayed even when the API still returns th
     ];
     assert.deepEqual(products.filter(visibleProduct).map(p => p.maSP), ["FD02"]);
     assert.deepEqual(products.map(p => ({...p, trangThai: "Đang kinh doanh"}))
-        .filter(visibleProduct).map(p => p.maSP), ["FD02"]);
+        .filter(visibleProduct).map(p => p.maSP), ["FD02", "SP001", "SP003"]);
 });
 
-test("stock and stock transaction lists suppress SP001 and SP003", () => {
+test("inventory and ledger show products stored with reused SP001 and SP003 codes", () => {
     const rows = [
         { maSP: "FD02", tenSP: "Máy giặt", ton: 6 },
         { maSP: "SP001", tenSP: "Nồi cơm điện Sharp 1.8L", ton: 24 },
         { maSP: "SP003", tenSP: "Quạt điện Senko 65W", ton: 40 }
     ];
-    assert.deepEqual(rows.filter(visibleStockRow).map(row => row.maSP), ["FD02"]);
+    assert.deepEqual(rows.filter(visibleStockRow).map(row => row.maSP), ["FD02", "SP001", "SP003"]);
     const entries = [
         { maSP: "SP001", loai: "ban", soLuong: 1 },
         { maSP: "SP003", loai: "ban", soLuong: 1 },
         { maSP: "FD02", loai: "nhap", soLuong: 1 }
     ];
-    assert.deepEqual(entries.filter(visibleStockRow).map(row => row.maSP), ["FD02"]);
+    assert.deepEqual(entries.filter(visibleStockRow).map(row => row.maSP), ["SP001", "SP003", "FD02"]);
 });
 
 test("other retired products are hidden, but unrelated products remain available", () => {
@@ -64,15 +64,15 @@ test("current browser entrypoint refreshes the data module and its visibility de
     assert.match(data, /product-visibility\.js\?v=20261203-no-customer-delete/);
 });
 
-test("a successfully deleted product is immediately hidden from products and inventory", () => {
-    const code = "FD02";
+test("browser deletion marker never hides an active product returned by SQL Server", () => {
+    const code = "SP001";
     const row = {maSP:code, trangThai:"Đang kinh doanh"};
-    assert.equal(visibleProduct(row), true);
     markProductDeleted(code);
-    assert.equal(visibleProduct(row), false);
-    assert.equal(visibleStockRow({maSP:code, ton:5}), false);
+    assert.equal(visibleProduct(row), true);
+    assert.equal(visibleStockRow({maSP:code, ton:5}), true);
     clearProductDeleted(code);
     assert.equal(visibleProduct(row), true);
+    assert.equal(visibleProduct({...row, trangThai:"Đã xóa"}), false);
 });
 
 test("delete flow and inventory edit use shared module and combined backend endpoint", async () => {
