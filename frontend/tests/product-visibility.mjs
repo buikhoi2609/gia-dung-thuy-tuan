@@ -59,9 +59,9 @@ test("current browser entrypoint refreshes the data module and its visibility de
     const main = await readFile(new URL("../js/main.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.match(html, /js\/main\.js\?v=20261203-no-customer-delete/);
-    assert.match(main, /modules\/data\.js\?v=20261203-no-customer-delete/);
-    assert.match(data, /product-visibility\.js\?v=20261203-no-customer-delete/);
+    assert.match(html, /js\/main\.js\?v=20261203-visible-sql-rows/);
+    assert.match(main, /modules\/data\.js\?v=20261203-visible-sql-rows/);
+    assert.match(data, /product-visibility\.js\?v=20261203-visible-sql-rows/);
 });
 
 test("browser deletion marker never hides an active product returned by SQL Server", () => {
@@ -79,8 +79,8 @@ test("delete flow and inventory edit use shared module and combined backend endp
     const { readFile } = await import("node:fs/promises");
     const crud = await readFile(new URL("../js/modules/crud.js", import.meta.url), "utf8");
     const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
-    assert.match(crud, /product-visibility\.js\?v=20261203-no-customer-delete/);
-    assert.match(data, /product-visibility\.js\?v=20261203-no-customer-delete/);
+    assert.match(crud, /product-visibility\.js\?v=20261203-visible-sql-rows/);
+    assert.match(data, /product-visibility\.js\?v=20261203-visible-sql-rows/);
     assert.match(crud, /markProductDeleted\(row\.maSP\)/);
     assert.match(crud, /maMoi/);
     assert.match(crud, /\/ton-kho", "PATCH"/);
@@ -125,4 +125,13 @@ test("customer row actions have no delete button but keep edit", async () => {
     assert.match(actions, /button\(cell, id === "bDH" \? "Đổi trạng thái" : "Sửa"/);
     assert.match(actions, /if \(id === "bKH"\) return;/);
     assert.ok(actions.indexOf('if (id === "bKH") return;') < actions.indexOf('button(cell, "Xóa"'));
+});
+
+test("product and inventory load independently and a failed ledger cannot blank stock", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const data = await readFile(new URL("../js/modules/data.js", import.meta.url), "utf8");
+    const stockLoader = data.slice(data.indexOf("async function loadKho()"), data.indexOf("async function dashboard("));
+    assert.ok(stockLoader.indexOf('api("/api/kho/ton-kho")') < stockLoader.indexOf('api("/api/kho/so")'));
+    assert.ok(stockLoader.indexOf("inventoryBody.replaceChildren()") < stockLoader.indexOf('api("/api/kho/so")'));
+    assert.match(data, /const requests = \[loadSP\(\), loadCategories\(\)/);
 });
