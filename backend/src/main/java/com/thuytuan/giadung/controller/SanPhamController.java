@@ -11,6 +11,7 @@ import com.thuytuan.giadung.repository.SanPhamRepository;
 import jakarta.validation.Valid;
 import org.springframework.transaction.annotation.Transactional;
 import com.thuytuan.giadung.service.CodeRenameService;
+import com.thuytuan.giadung.service.ProductCodeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -71,18 +72,28 @@ public class SanPhamController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "MaDM khong ton tai: " + dto.maDM));
         SanPham p;
         if (id == null) {
-            if (dto.maSP == null || dto.maSP.isBlank() || dto.maSP.trim().length() > 20)
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm phải có từ 1 đến 20 ký tự");
-            dto.maSP = dto.maSP.trim();
-            if (ProductStatus.isArchivedCode(dto.maSP))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã DEL được dành riêng cho dữ liệu lưu trữ");
+            // Product codes are generated centrally. Existing legacy codes
+            // are never migrated automatically because orders and stock reference them.
+            if (dto.maSP == null || dto.maSP.isBlank()) {
+                dto.maSP = ProductCodeService.nextCode(prods);
+            } else {
+                dto.maSP = dto.maSP.trim();
+                if (!ProductCodeService.valid(dto.maSP))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Mã sản phẩm mới phải có dạng SP + 6 chữ số (ví dụ SP000123)");
+            }
             // Move a previously soft-deleted row to an internal archival code,
             // retaining all historical order and warehouse references.
             // The transaction also covers inserting the new product.
             renamer.freeDeletedProductCode(dto.maSP);
             p = new SanPham(); p.setMaSP(dto.maSP);
         } else {
-            p = one(renamer.renameProduct(id, dto.maSP));
+            // Preserve pre-existing legacy IDs when editing product information.
+            String requestedCode = dto.maSP == null || dto.maSP.isBlank() ? id : dto.maSP.trim();
+            if (!id.equals(requestedCode) && !ProductCodeService.valid(requestedCode))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Mã sản phẩm mới phải có dạng SP + 6 chữ số");
+            p = one(renamer.renameProduct(id, requestedCode));
         }
         // Older clients omit maNCC. An empty string explicitly clears the supplier.
         if (dto.maNCC != null) {
@@ -122,6 +133,8 @@ public class SanPhamController {
 
         // Keep order details and inventory history linked to the renamed product.
         String newId = dto.maMoi.trim();
+        if (!id.equals(newId) && !ProductCodeService.valid(newId))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã sản phẩm mới phải có dạng SP + 6 chữ số");
         if (!id.equals(newId)) {
             String updatedId = renamer.renameProduct(id, newId);
             product = one(updatedId);
