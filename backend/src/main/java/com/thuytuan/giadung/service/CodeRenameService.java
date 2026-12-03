@@ -143,7 +143,19 @@ public class CodeRenameService {
                 + " WHERE " + stockHistory.column("MaSP") + " = ?",
             Integer.class, code);
 
-        if (Integer.valueOf(0).equals(orderCount) && Integer.valueOf(0).equals(historyCount)) {
+        // Keep current inventory quantities and warehouse records even when
+        // the product has never appeared on an order. Archiving retains the
+        // SQL product row under a private key and repoints foreign keys.
+        Integer stockQuantity = jdbc.queryForObject(
+            "SELECT " + product.column("SoLuongTon") + " FROM " + table
+                + " WHERE " + key + " = ?", Integer.class, code);
+        if (stockQuantity == null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Không đọc được tồn kho sản phẩm trong SQL Server");
+
+        if (Integer.valueOf(0).equals(orderCount)
+                && Integer.valueOf(0).equals(historyCount)
+                && stockQuantity == 0) {
             int deleted = jdbc.update("DELETE FROM " + table + " WHERE " + key + " = ?", code);
             if (deleted != 1)
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -157,9 +169,10 @@ public class CodeRenameService {
             return "deleted";
         }
 
-        // A hard delete would break foreign keys or destroy sales/stock records.
-        throw new ResponseStatusException(HttpStatus.CONFLICT,
-            "Sản phẩm còn liên kết với chi tiết đơn hàng hoặc sổ kho. Hãy xử lý dữ liệu liên quan trước khi xóa.");
+        // Referenced products or products with remaining stock are archived,
+        // not hard-deleted. Keep their warehouse quantity and all ledger rows.
+        archiveAndReleaseProductCode(code);
+        return "archived";
     }
 
     /**
