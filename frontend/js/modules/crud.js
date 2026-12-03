@@ -186,7 +186,11 @@ async function edit(resource, row, reload, onError) {
     let uploadedPhoto;
     let preparedPhoto;
     dialog((row ? "Sửa " : "Thêm ") + resource.label, "Lưu", form => {
-        input(form, { ...text(resource.key, "Mã", 20, true), readOnly: resource === resources.bNV && Boolean(row) }, row?.[resource.key]);
+        input(form, resource === resources.bSP && !row
+            ? { ...text(resource.key, "Mã sản phẩm (SP + 6 số, tự động khi lưu)", 8), readOnly: true,
+                placeholder: "Tự động tạo SP######" }
+            : { ...text(resource.key, "Mã", 20, true), readOnly: resource === resources.bNV && Boolean(row) },
+            row?.[resource.key]);
         for (const field of fields) {
             const value = field.name === "maNCC" && resource === resources.bSP
                 ? supplierCode(row) : row?.[field.name];
@@ -455,8 +459,8 @@ export function editInventoryStock(row, reload, onError) {
         input(form, text("ghiChu", "Lý do điều chỉnh", 180));
     }, async data => {
         const code = data.maMoi.trim();
-        if (!code || code.length > 20)
-            throw new Error("Mã sản phẩm phải có từ 1 đến 20 ký tự");
+        if (code !== row.maSP && !/^SP[0-9]{6}$/.test(code))
+            throw new Error("Mã sản phẩm mới phải có dạng SP + 6 chữ số");
         if (!Number.isSafeInteger(data.tonMoi) || data.tonMoi < 0)
             throw new Error("Số lượng tồn phải là số nguyên không âm");
         const result = await send("/api/san-pham/" + encodeURIComponent(row.maSP) + "/ton-kho", "PATCH", {
