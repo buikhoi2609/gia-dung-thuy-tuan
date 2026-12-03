@@ -159,16 +159,17 @@ async function loadKho() {
         message.textContent = "Chưa có sản phẩm đang hoạt động trong kho. Kiểm tra trạng thái sản phẩm và kết nối SQL Server.";
     }
     const ledgerRows = await api("/api/kho/so");
-    const entries = ledgerRows.filter(visibleStockRow);
+    // Keep archived product history visible even though active stock is gone.
+    const entries = ledgerRows;
     const body = $("bSo");
     body.replaceChildren();
     for (const entry of entries) {
         const tr = body.insertRow();
-        for (const value of [entry.ngay, entry.tenSP, inventoryTypeLabel(entry.loai), entry.soLuong, entry.ghiChu]) {
+        for (const value of [entry.ngay, entry.tenSP + (entry.daLuuTru ? " (đã xóa)" : ""), inventoryTypeLabel(entry.loai), entry.soLuong, entry.ghiChu]) {
             tr.insertCell().textContent = value ?? "";
         }
         const actions = tr.insertCell();
-        if (!readOnly && ["nhap", "xuat", "ban"].includes(entry.loai)) {
+        if (!readOnly && !entry.daLuuTru && ["nhap", "xuat", "ban"].includes(entry.loai)) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn bg sm";
